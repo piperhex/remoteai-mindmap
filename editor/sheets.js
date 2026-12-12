@@ -1,15 +1,17 @@
-import { button, contextMenu, el, element, label, menu, modal, promptText } from './ui';
-import { duplicate, emptySheet, id, nameFor, newSheet, outlineTree, sheetName } from './workbook';
+import { button, contextMenu, el, element, label, menu, message, modal, promptText } from './ui';
+import { copy, duplicate, emptySheet, id, nameFor, newSheet, outlineTree, sheetName } from './workbook';
 
-export function insertSheet(ctx, sheet) {
+export function insertSheet(ctx, sheet, after = ctx.book.active) {
   ctx.change(draft => {
+    const index = draft.sheets.findIndex(item => item.root.id === after);
+    if (index < 0) return false;
     sheet.name = nameFor(draft.sheets, sheetName(sheet, ctx.t), ctx.t);
-    draft.sheets.splice(draft.index + 1, 0, sheet);
+    draft.sheets.splice(index + 1, 0, sheet);
     draft.active = sheet.root.id;
   }, { fit: true, panel: 'style' });
 }
 
-function importOutline(ctx) {
+function importOutline(ctx, key) {
   promptText(ctx, 'importOutline', '', {
     multi: true, description: ctx.t('outlineHint'), limit: 200000, confirm: 'import',
     submit: text => {
@@ -18,19 +20,19 @@ function importOutline(ctx) {
       const root = roots.length === 1 ? roots[0] : { id: id(), topic: ctx.t('root'), children: roots };
       const sheet = emptySheet(root, 'right');
       sheet.name = root.topic.slice(0, 120);
-      insertSheet(ctx, sheet);
+      insertSheet(ctx, sheet, key);
     },
   });
 }
 
-function newMenu(ctx, anchor) {
+function newMenu(ctx, anchor, key = ctx.book.active) {
   menu(ctx, anchor, [
     ...['right', 'both', 'down', 'untitled'].map(layout => ({
       action: layout === 'right' ? 'logic' : layout,
       icon: layout === 'right' ? 'logic' : layout === 'down' ? 'org' : layout === 'both' ? 'both' : 'plus',
-      click: () => insertSheet(ctx, newSheet(layout, ctx.t)),
+      click: () => insertSheet(ctx, newSheet(layout, ctx.t), key),
     })),
-    '-', { action: 'importOutline', icon: 'overview', click: () => importOutline(ctx) },
+    '-', { action: 'importOutline', icon: 'overview', click: () => importOutline(ctx, key) },
     { action: 'importXmind', icon: 'both' }, 'export',
   ]);
 }
@@ -66,13 +68,28 @@ function remove(ctx, key) {
   });
 }
 
+function copySheet(ctx, sheet) {
+  ctx.sheetClipboard = copy(sheet);
+  message(ctx, 'sheetCopied');
+}
+
+function pasteSheet(ctx, key) {
+  if (!ctx.sheetClipboard) return;
+  insertSheet(ctx, duplicate(ctx.sheetClipboard), key);
+  message(ctx);
+}
+
 function sheetMenu(ctx, anchor, key = ctx.book.active) {
   const { sheets } = ctx.book;
   const index = sheets.findIndex(item => item.root.id === key);
   if (index < 0) return;
   menu(ctx, anchor, [
     { action: 'rename', icon: 'edit', click: () => rename(ctx, key) },
-    { action: 'duplicate', click: () => insertSheet(ctx, duplicate(sheets[index])) },
+    { action: 'copySheet', icon: 'copy', click: () => copySheet(ctx, sheets[index]) },
+    { action: 'pasteSheet', icon: 'paste', disabled: !ctx.sheetClipboard, click: () => pasteSheet(ctx, key) },
+    { action: 'duplicate', click: () => insertSheet(ctx, duplicate(sheets[index]), key) },
+    { action: 'newSheet', icon: 'plus', click: () => newMenu(ctx, anchor, key) },
+    { action: 'saveSheetAs', icon: 'export', click: () => ctx.exportSheet(sheets[index]) },
     '-', { action: 'moveLeft', disabled: !index, click: () => reorder(ctx, key, index - 1) },
     { action: 'moveRight', disabled: index === sheets.length - 1, click: () => reorder(ctx, key, index + 1) },
     '-', { action: 'deleteSheet', icon: 'remove', disabled: sheets.length === 1,
@@ -94,6 +111,32 @@ function selectTab(host, book) {
     tab.tabIndex = active ? 0 : -1;
   }
   requestAnimationFrame(() => host.children[book.index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+}
+
+function sheetKey(ctx, key, index, event) {
+  const { sheets } = ctx.book;
+  const name = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && ['c', 'v', 'x'].includes(name)) {
+    event.preventDefault();
+    if (name === 'c') copySheet(ctx, sheets[index]);
+    if (name === 'v') pasteSheet(ctx, key);
+    return;
+  }
+  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault();
+    return sheetMenu(ctx, event.currentTarget, key);
+  }
+  if (name === 'delete' || name === 'backspace') {
+    event.preventDefault();
+    if (sheets.length > 1) remove(ctx, key);
+    return;
+  }
+  if (event.key === 'F2') { event.preventDefault(); return rename(ctx, key); }
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  const step = event.key === 'ArrowRight' ? 1 : -1;
+  ctx.activate(sheets[(index + step + sheets.length) % sheets.length].root.id);
+  el('sheets').querySelector('[aria-selected=true]').focus();
 }
 
 export function drawSheets(ctx) {
@@ -127,13 +170,7 @@ export function drawSheets(ctx) {
       e.preventDefault();
       reorder(ctx, e.dataTransfer.getData('application/x-remoteai-sheet'), i);
     };
-    tab.onkeydown = e => {
-      if (e.key === 'F2') { e.preventDefault(); rename(ctx, key); return; }
-      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-      e.preventDefault();
-      ctx.activate(book.sheets[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length].root.id);
-      host.querySelector('[aria-selected=true]').focus();
-    };
+    tab.onkeydown = e => sheetKey(ctx, key, i, e);
     return tab;
   });
   label(host, t('sheets'));

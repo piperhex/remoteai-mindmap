@@ -1,5 +1,6 @@
 import { sheetOptions } from '../vendor/shared/mind-map/sheetOptions';
 import { id, indexSheet, prune } from './workbook';
+import { progressLabel, restoreProgress } from './progress';
 
 // A different editor may update content.json without removing our optional layout hints. A fingerprint
 // detects stale hints. Validation below is still mandatory for every imported file.
@@ -13,6 +14,7 @@ function settings(sheet) {
   const order = (sheet.root.children || []).map(child => [child.id, child.direction]);
   const marks = sheet.marks.map(mark => {
     const result = { ...mark };
+    if (progressLabel(mark)) result.generatedProgress = true;
     // The standard topic is the source of truth for text, notes and links.
     for (const key of ['note', 'link', 'target', 'labels', 'callout', 'priority']) delete result[key];
     return result;
@@ -45,7 +47,8 @@ function restoreOrder(root, order, ids) {
 
 function remap(raw, ids) {
   const resolve = key => ids.get(key);
-  const marks = raw.marks.map(item => ({ ...item, id: resolve(item.id), link: undefined, target: undefined }));
+  const marks = raw.marks.map(item => ({ ...item, id: resolve(item.id), link: undefined, target: undefined,
+    predecessor: resolve(item.predecessor) }));
   const arrows = raw.arrows.map(item => ({ ...item, id: id(), from: resolve(item.from), to: resolve(item.to) }));
   const groups = raw.groups.map(item => ({ ...item, id: id(), members: item.members.map(resolve),
     subtopics: item.subtopics?.map(resolve) }));
@@ -58,7 +61,11 @@ export function restoreSettings(sheet, raw, ids) {
     const keys = new Set(indexSheet(sheet.root).topics.keys());
     const options = sheetOptions({ ...sheet, ...remap(raw, ids) }, sheet.root, keys);
     const marks = new Map(sheet.marks.map(item => [item.id, item]));
-    for (const item of options.marks) marks.set(item.id, { ...marks.get(item.id), ...item });
+    options.marks.forEach((item, i) => {
+      const merged = { ...marks.get(item.id), ...item };
+      restoreProgress(merged, item, raw.marks[i].generatedProgress === true);
+      marks.set(item.id, merged);
+    });
     restoreOrder(sheet.root, raw.order, ids);
     Object.assign(sheet, options, { marks: [...marks.values()] });
     prune(sheet);

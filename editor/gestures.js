@@ -30,9 +30,12 @@ function focusNeighbor(ctx, direction) {
 function shortcut(ctx, e) {
   const ctrl = e.ctrlKey || e.metaKey;
   const letter = e.key.toLowerCase();
+  if ((e.ctrlKey && e.altKey || e.metaKey && e.shiftKey) && (letter === '/' || e.code === 'Slash')) {
+    return 'toggleBranches';
+  }
   if (ctrl && e.altKey && letter === 'z') return 'zone';
   if (ctrl && e.shiftKey) return { z: 'redo', b: 'boundary', s: 'summary', r: 'relation', l: 'labels',
-    c: 'copyStyle', v: 'pasteStyle' }[letter];
+    n: 'note', c: 'copyStyle', v: 'pasteStyle' }[letter];
   if (ctrl) return { a: 'selectAll', z: 'undo', y: 'redo', d: 'clone', f: 'search', k: 'link',
     enter: 'parent', '0': 'fit', '=': 'zoomIn', '+': 'zoomIn', '-': 'zoomOut', r: 'center', delete: 'onlyTopic',
     b: 'bold', i: 'italic', u: 'underline',

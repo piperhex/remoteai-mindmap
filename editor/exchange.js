@@ -1,5 +1,5 @@
 import { button, el, element, message, modal } from './ui';
-import { nameFor, nodes, outlineText, sheetName } from './workbook';
+import { nameFor, nodes, outlineText, sheetName, singleSheet } from './workbook';
 import { exportXmind, importXmind } from './xmind';
 import { diagramPng } from './png';
 
@@ -30,13 +30,13 @@ function markdown(sheet) {
   return new TextEncoder().encode(result.join('\n') + '\n');
 }
 
-async function saveFile(ctx, format) {
+async function saveFile(ctx, format, sheet) {
   el('modal').close();
   try {
-    const title = sheetName(ctx.book.sheet, ctx.t);
+    const title = sheetName(sheet || ctx.book.sheet, ctx.t);
     let data;
     if (format === 'png') data = await diagramPng(ctx);
-    else if (format === 'xmind') data = toBase64(exportXmind(ctx.book, ctx.t));
+    else if (format === 'xmind') data = toBase64(exportXmind(sheet ? singleSheet(sheet) : ctx.book, ctx.t));
     else data = toBase64(markdown(ctx.book.sheet));
     ctx.post({ type: 'download', format, title, data });
   } catch { message(ctx, 'fileError'); }
@@ -48,6 +48,10 @@ function exportDialog(ctx) {
     { icon, text: true, click: () => saveFile(ctx, format) });
   list.append(choice('exportXmind', 'both', 'xmind'), choice('exportMd', 'overview', 'md'),
     choice('exportPng', 'photo', 'png'));
+  if (ctx.book.sheets.length > 1) {
+    list.firstChild.after(button(ctx, 'exportSheet', { icon: 'logic', text: true,
+      click: () => ctx.exportSheet(ctx.book.sheet) }));
+  }
   const text = element('textarea');
   text.readOnly = true;
   text.setAttribute('aria-label', ctx.t('outlineView'));
@@ -83,5 +87,8 @@ function importFile(ctx, data) {
 
 export function fileActions(ctx) {
   ctx.importFile = data => importFile(ctx, data);
+  ctx.exportSheet = sheet => modal(ctx, { key: 'saveSheetAs', description: ctx.t('sheetExportHint'),
+    content: element('strong', '', sheetName(sheet, ctx.t) + '.xmind'), confirm: 'export',
+    submit: () => { void saveFile(ctx, 'xmind', sheet); } });
   return { export: () => exportDialog(ctx), importXmind: () => ctx.post({ type: 'importXmind' }) };
 }

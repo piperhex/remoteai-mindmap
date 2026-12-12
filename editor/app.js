@@ -94,6 +94,7 @@ class Editor {
     keepView(this, previous);
     this.pending = this.focus = null;
     this.search = '';
+    this.filter = 'allTopics';
     this.map.enableMobileMultiSelect(false);
     message(this);
     if (panel && innerWidth > 900) this.panel = panel;

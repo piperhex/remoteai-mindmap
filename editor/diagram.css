@@ -46,6 +46,13 @@
 #canvas .topic-check[aria-pressed=true] + .text { text-decoration: line-through; }
 #canvas .topic-link svg, #canvas .topic-check svg { height: 95%; width: 95%; }
 #canvas .me-epd, #canvas .me-main > .me-wrapper > .me-parent > .me-epd { z-index: 11; }
+#canvas .me-epd:not(.minus) {
+  display: grid; place-items: center; width: max-content; min-width: 1.6em; height: 1.6em;
+  padding-inline: .28em; box-sizing: border-box; border-radius: 1em; opacity: 1;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+  font: 600 .8rem/1 var(--map-font); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+#canvas .me-epd:not(.minus):hover { color: var(--accent); border-color: currentColor; }
 #canvas .me-parent:has(.quick-add) > .me-epd { opacity: 1; top: -10px; }
 #canvas .me-parent:has(.quick-add) > .me-epd.minus { opacity: .65; }
 #canvas .me-tpc:has(> img) { padding: .4rem .4rem .55rem; }

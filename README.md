@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.1.0/remoteai-mind-elixir-6.1.0.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.2.0/remoteai-mind-elixir-6.2.0.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -36,10 +36,17 @@ Right-click or long-press a topic or sheet to see its commands. The zoom menu in
 The inspector controls branch routing, topic styles, slide settings and the canvas for the current sheet.
 Undo and redo span changes to all sheets. Switching a sheet by itself does not add an edit.
 
-Xmind export writes all sheets. It includes topics, notes, labels, links, relationships and compatible
-groupings. A separate section of the file metadata preserves extra editor settings when the content is
-unchanged. Other editors may ignore or remove it. Attachments stay in the host. PNG exports the visible
-diagram, including offscreen branches. Markdown exports the active sheet's outline.
+Use the tab menu to make an immediate duplicate or copy a sheet and paste it after another one.
+The menu can also save that sheet as an independent Xmind file. The export menu offers the whole workbook
+and the current sheet. Exports include topics, notes, labels, links, progress markers, relationships and
+compatible groupings. A separate section of the file metadata preserves extra editor settings when the
+content is unchanged. Other editors may ignore or remove it. Attachments stay in the host. PNG exports
+the visible diagram, including offscreen branches. Markdown exports the active sheet's outline.
+
+The outline supports filtering, drag and drop, and keyboard editing. Select a row and press Enter to
+create a sibling or Tab and Shift+Tab to change its depth. Task schedules allow a finish-to-start
+predecessor. Moving a deadline later can shift dependent tasks. Use the Gantt view to drag the progress
+and duration handles, or adjust them with the arrow keys.
 
 ## Host integration
 

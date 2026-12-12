@@ -48,6 +48,9 @@ export function mark(sheet, key) {
 // Keep groups anchored to topic IDs across sorting, drag/drop and folding.
 export function prune(sheet) {
   const { topics, parents } = indexSheet(sheet.root);
+  for (const item of sheet.marks) {
+    if (item.predecessor && !topics.has(item.predecessor)) delete item.predecessor;
+  }
   sheet.marks = sheet.marks.filter(item => topics.has(item.id) && Object.keys(item).length > 1);
   sheet.arrows = sheet.arrows.filter(item => topics.has(item.from) && topics.has(item.to));
   for (const group of sheet.groups) {
@@ -64,8 +67,29 @@ export function prune(sheet) {
   return sheet;
 }
 
-export function fragment(sheet, roots) {
-  const selected = emptySheet({ id: id(), topic: '', children: copy(roots) }, sheet.layout);
+// A summary's branches live beside the main branches in storage. Include them when their entire
+// range travels with a selection, even if the summary is several levels inside a copied branch.
+export function linkedBranches(sheet, roots, excluded) {
+  const selected = new Set(roots.flatMap(node => nodes(node)).map(node => node.id));
+  const rootChildren = new Map(sheet.root.children?.map(child => [child.id, child]));
+  const extra = [];
+  for (const group of sheet.groups) {
+    if (!group.subtopics || !group.members.every(key => selected.has(key) && key !== excluded)) continue;
+    for (const key of group.subtopics) {
+      if (!selected.has(key) && rootChildren.has(key)) extra.push(rootChildren.get(key));
+    }
+  }
+  return extra;
+}
+
+export function fragment(sheet, roots, excluded) {
+  const children = copy([...roots, ...linkedBranches(sheet, roots, excluded)]);
+  const selected = emptySheet({ id: id(), topic: '', children }, sheet.layout);
+  if (children[0]?.id === sheet.root.id && children[0].children) {
+    const linked = new Set(sheet.groups.flatMap(group => group.subtopics || []));
+    children.push(...children[0].children.filter(child => linked.has(child.id)));
+    children[0].children = children[0].children.filter(child => !linked.has(child.id));
+  }
   for (const key of ['marks', 'arrows', 'groups', 'canvas']) selected[key] = copy(sheet[key]);
   return prune(selected);
 }
@@ -80,6 +104,7 @@ export function duplicate(sheet) {
   result.marks.forEach(item => {
     item.id = ids.get(item.id);
     if (ids.has(item.target)) item.target = ids.get(item.target);
+    if (item.predecessor) item.predecessor = ids.get(item.predecessor);
   });
   result.arrows.forEach(item => Object.assign(item, { id: id(), from: ids.get(item.from), to: ids.get(item.to) }));
   result.groups.forEach(item => {
@@ -88,6 +113,15 @@ export function duplicate(sheet) {
     if (item.subtopics) item.subtopics = item.subtopics.map(key => ids.get(key));
   });
   return result;
+}
+
+export function singleSheet(sheet) {
+  const selected = copy(sheet);
+  const { topics } = indexSheet(selected.root);
+  for (const mark of selected.marks) {
+    if (mark.target && !topics.has(mark.target)) delete mark.target;
+  }
+  return { sheets: [prune(selected)], index: 0 };
 }
 
 export function readTopic(node) {

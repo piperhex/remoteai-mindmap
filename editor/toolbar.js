@@ -3,13 +3,15 @@ import { icon } from './icons';
 import { nodes, sheetName } from './workbook';
 import { drawSheets, showSheets, showTemplates } from './sheets';
 import { copyTopics, pasteText } from './treeActions';
+import { styleChoices } from './quickStyle';
 
 const shortcuts = {
   add: 'Tab', addSibling: 'Enter', before: 'Shift+Enter', parent: 'Ctrl+Enter', edit: 'F2',
   remove: 'Del', onlyTopic: 'Ctrl+Del', fold: 'Ctrl+/', unfold: 'Ctrl+/', moveUp: 'Alt+↑', moveDown: 'Alt+↓',
   undo: 'Ctrl+Z', redo: 'Ctrl+Y', copy: 'Ctrl+C', paste: 'Ctrl+V', cut: 'Ctrl+X', clone: 'Ctrl+D',
   relation: 'Ctrl+Shift+R', boundary: 'Ctrl+Shift+B', summary: 'Ctrl+Shift+S', zone: 'Ctrl+Alt+Z',
-  labels: 'Ctrl+Shift+L', note: 'F4', link: 'Ctrl+K', selectAll: 'Ctrl+A', search: 'Ctrl+F',
+  labels: 'Ctrl+Shift+L', note: 'Ctrl+Shift+N', link: 'Ctrl+K', selectAll: 'Ctrl+A', search: 'Ctrl+F',
+  toggleBranches: 'Ctrl+Alt+/',
   fit: 'Ctrl+0', play: 'F5', zen: 'F11', breakLine: 'Shift+Enter', promote: 'Shift+Tab',
   center: 'Ctrl+R', bold: 'Ctrl+B', italic: 'Ctrl+I', underline: 'Ctrl+U', priority: 'Ctrl+1–9',
   copyStyle: 'Ctrl+Shift+C', pasteStyle: 'Ctrl+Shift+V',
@@ -59,6 +61,7 @@ export function moreMenu(ctx, anchor) {
   const canDelete = ctx.map.currentNodes.some(item => item.nodeObj.parent);
   menu(ctx, anchor, ['add', branch && 'addSibling', 'edit', { action: 'insert', icon: 'plus', children: inserts(ctx) },
     { action: 'inspector', icon: 'inspector', click: () => ctx.showPanel('style') },
+    { action: 'quickStyle', icon: 'edit', children: styleChoices(ctx).map(plain) },
     '-', 'note', 'task',
     hasLink && { action: data.target ? 'openTopic' : 'openLink', icon: 'link' },
     hasLink && { action: 'unlink', icon: 'remove' },
@@ -69,6 +72,7 @@ export function moreMenu(ctx, anchor) {
       branch && plain('selectSiblings'), plain('selectAll')] },
     branch && { action: 'arrange', icon: 'org', children: arrange(ctx, node) },
     !branch && node.children?.length && plain('sort'),
+    !branch && node.children?.length && plain('toggleBranches'),
     branch && node.children?.length && plain(fold), ctx.focus && plain('unfocus'),
     canDelete && '-', branch && !selected && node.children?.length && plain('onlyTopic'),
     canDelete && { action: 'remove', danger: true },

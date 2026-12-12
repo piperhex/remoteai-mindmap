@@ -1,5 +1,5 @@
-import { copy, duplicate, emptySheet, fragment, id, indexSheet, mark, nameFor, nodes, outlineText,
-  outlineTree } from './workbook';
+import { copy, duplicate, emptySheet, fragment, id, indexSheet, linkedBranches, mark, nameFor, nodes, outlineText,
+  outlineTree, prune } from './workbook';
 import { closeMenu, promptText } from './ui';
 
 export function selectedRoots(ctx, excludeRoot = false) {
@@ -93,6 +93,20 @@ export function moveInto(ctx, keys, target) {
   return ctx.change(({ sheet }) => attachTo(sheet, keys, target), { select: keys });
 }
 
+export function moveOutlineTopic(ctx, key, target, edge) {
+  if (key === target) return;
+  if (edge === 'inside') return moveInto(ctx, [key], target);
+  return ctx.change(({ sheet }) => {
+    const { parents, topics } = indexSheet(sheet.root);
+    const parent = parents.get(target);
+    if (!parent || attachTo(sheet, [key], parent.id) === false) return false;
+    const siblings = parent.children;
+    const moved = siblings.pop();
+    const index = siblings.indexOf(topics.get(target));
+    siblings.splice(index + (edge === 'after' ? 1 : 0), 0, moved);
+  }, { select: [key] });
+}
+
 export function dropTopics(ctx, event, topics) {
   const { map } = ctx;
   const target = document.elementFromPoint(event.clientX, event.clientY);
@@ -113,20 +127,20 @@ function removeTopics(ctx, keepChildren) {
   const select = [roots[0].nodeObj.parent.id];
   ctx.change(({ sheet }) => {
     const { topics, parents } = indexSheet(sheet.root);
-    for (const el of roots) {
-      const topic = topics.get(el.nodeObj.id);
+    const targets = roots.map(el => topics.get(el.nodeObj.id));
+    if (!keepChildren) targets.push(...linkedBranches(sheet, targets));
+    for (const topic of targets) {
       const siblings = parents.get(topic.id).children;
       siblings.splice(siblings.indexOf(topic), 1, ...(keepChildren && topic.children || []));
     }
   }, { select });
 }
 
-function moveTopic(ctx, action) {
-  const key = ctx.topic().nodeObj.id;
-  if (!ctx.topic().nodeObj.parent) return;
+export function moveBranch(ctx, key, action) {
   ctx.change(({ sheet }) => {
     const { topics, parents } = indexSheet(sheet.root);
     const current = topics.get(key), parent = parents.get(key);
+    if (!parent || key === ctx.focus) return false;
     const siblings = parent.children, i = siblings.indexOf(current);
     const above = parents.get(parent.id);
     const previous = siblings[i - 1];
@@ -147,13 +161,31 @@ function moveTopic(ctx, action) {
       siblings.splice(i, 1);
       delete previous.expanded;
       (previous.children ??= []).push(current);
+      const data = mark(sheet, key);
+      for (const field of ['x', 'y', 'offsetX', 'offsetY']) delete data[field];
       return;
     }
     const target = i + (action === 'moveUp' ? -1 : 1);
     if (!siblings[target]) return false;
     siblings.splice(i, 1);
     siblings.splice(target, 0, current);
-  });
+  }, { select: [key] });
+}
+
+function replaceMovedBranch(sheet, branch, link) {
+  const moved = new Set(nodes(branch).map(node => node.id));
+  sheet.root.children = sheet.root.children.filter(child => !moved.has(child.id));
+  const replacement = key => key === branch.id ? link.id : key;
+  for (const group of sheet.groups) {
+    group.members = group.members.map(replacement);
+    if (group.subtopics) group.subtopics = group.subtopics.map(replacement);
+  }
+  for (const arrow of sheet.arrows) {
+    if (moved.has(arrow.from) === moved.has(arrow.to)) continue;
+    if (moved.has(arrow.from)) arrow.from = link.id;
+    else arrow.to = link.id;
+  }
+  mark(sheet, link.id).target = branch.id;
 }
 
 function newPageFromTopic(ctx) {
@@ -163,13 +195,15 @@ function newPageFromTopic(ctx) {
     const node = topics.get(key);
     if (!parents.has(key)) return false;
     const siblings = parents.get(key).children;
-    const sheet = fragment(draft.sheet, [node]);
+    const sheet = fragment(draft.sheet, [node], key);
+    const extra = sheet.root.children.slice(1);
+    if (extra.length) (node.children ??= []).push(...extra);
     sheet.root = node;
     sheet.name = nameFor(draft.sheets, node.topic.slice(0, 120), ctx.t);
     const link = { id: id(), topic: node.topic, direction: node.direction };
     siblings.splice(siblings.indexOf(node), 1, link);
-    mark(draft.sheet, link.id).target = node.id;
-    draft.sheets.push(sheet);
+    replaceMovedBranch(draft.sheet, node, link);
+    draft.sheets.push(prune(sheet));
     draft.active = key;
   }, { fit: true });
 }
@@ -182,7 +216,8 @@ export function paste(ctx, source, asSibling = false) {
   }
   const part = duplicate(source);
   const key = ctx.topic().nodeObj.id;
-  const children = part.root.children;
+  const linked = new Set(part.groups.flatMap(group => group.subtopics || []));
+  const children = part.root.children.filter(child => !linked.has(child.id));
   ctx.change(({ sheet }) => {
     const { topics, parents } = indexSheet(sheet.root);
     const parent = asSibling && parents.get(key);
@@ -194,6 +229,7 @@ export function paste(ctx, source, asSibling = false) {
       delete into.expanded;
       (into.children ??= []).push(...children);
     }
+    if (linked.size) (sheet.root.children ??= []).push(...part.root.children.filter(child => linked.has(child.id)));
     for (const name of ['arrows', 'marks', 'groups']) sheet[name].push(...part[name]);
   }, { select: children.map(child => child.id) });
 }
@@ -215,9 +251,11 @@ function toggleFold(ctx, action) {
       return;
     }
     const root = topics.get(ctx.map.nodeData.id);
-    for (const node of nodes(root).slice(1)) {
-      if (node.children?.length) node.expanded = action === 'expandAll';
-    }
+    const branches = nodes(root).slice(1).filter(node => node.children?.length);
+    const expand = action === 'expandAll' || (action === 'toggleBranches' &&
+      branches.some(node => node.expanded === false));
+    if (branches.every(node => (node.expanded !== false) === expand)) return false;
+    for (const node of branches) node.expanded = expand;
   }, { fit: true });
 }
 
@@ -271,8 +309,8 @@ export function treeActions(ctx) {
     for (const key of names.split(' ')) handlers[key] = anchor => fn(ctx, key, anchor);
   };
   register('add addSibling before parent', insertTopic);
-  register('moveUp moveDown promote demote detach', moveTopic);
-  register('fold unfold collapseAll expandAll', toggleFold);
+  register('moveUp moveDown promote demote detach', (ctx, action) => moveBranch(ctx, ctx.topic().nodeObj.id, action));
+  register('fold unfold collapseAll expandAll toggleBranches', toggleFold);
   register('selectBranch selectSiblings selectAll', selectGroup);
   register('sortName sortDate sortPriority sortDefault', sort);
   handlers.float = point => insertTopic(ctx, 'float', point);

@@ -2,6 +2,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { emptySheet, id, indexSheet, sheetName } from './workbook';
 import { palettes } from './palette';
 import { exportSettings, readSettings, restoreSettings } from './xmindSettings';
+import { addMarkers, readMarkers } from './progress';
 
 const structures = {
   both: 'org.xmind.ui.map.unbalanced', down: 'org.xmind.ui.org-chart.down',
@@ -84,8 +85,7 @@ function markOf(topic, key, context) {
   const address = text(topic.href, 2048);
   const style = styleOf(topic.style?.properties);
   const callout = text(array(topic.children?.callout)[0]?.title, 512);
-  const priority = array(topic.markers).map(entry => /^priority-([1-9])$/.exec(entry?.markerId)).find(Boolean);
-  if (priority) item.priority = Number(priority[1]);
+  readMarkers(item, array(topic.markers), labels);
   if (note) item.note = note;
   if (callout) item.callout = callout;
   if (style) item.style = style;
@@ -213,7 +213,7 @@ function exportTopic(node, context) {
   if (mark.note) topic.notes = { plain: { content: mark.note } };
   if (mark.labels?.length) topic.labels = mark.labels;
   if (mark.link || mark.target) topic.href = mark.link || 'xmind:#' + mark.target;
-  if (mark.priority) topic.markers = [{ markerId: 'priority-' + mark.priority }];
+  addMarkers(topic, mark);
   if (mark.style) topic.style = xmindStyle(mark.style);
   if (mark.x != null && mark.y != null) topic.position = { x: mark.x, y: mark.y };
   if (node.expanded === false) topic.branch = 'folded';

@@ -3,6 +3,7 @@ import { controls, row } from './controls';
 import { id, indexSheet, sheetName } from './workbook';
 import { dash } from './connections';
 import { webAddress } from './xmind';
+import { taskDialog } from './taskDialog';
 
 function groupTopics(ctx, kind) {
   const selected = ctx.selected().map(topic => topic.nodeObj);
@@ -71,32 +72,6 @@ function pickTarget(ctx, type) {
   ctx.updateSelection();
   if (innerWidth < 721) ctx.showPanel(null);
   message(ctx, type === 'relation' ? 'targetHint' : 'linkTarget', true);
-}
-
-function taskDialog(ctx) {
-  const current = ctx.currentMark();
-  const task = {};
-  const tools = controls(ctx, (name, value) => { task[name] = value; });
-  const content = element('div', 'object-fields');
-  for (const key of ['start', 'due']) {
-    const field = tools.input(key, current[key], { type: 'date' });
-    content.append(row(ctx, key, field));
-  }
-  content.append(row(ctx, 'duration', tools.integer('duration', current.duration, 1, 36500)),
-    row(ctx, 'progress', tools.integer('progress', current.progress, 0, 100)),
-    row(ctx, 'priority', tools.integer('priority', current.priority, 1, 9)),
-    tools.toggle('todo', current.todo ?? false));
-  const fields = ['start', 'due', 'duration', 'progress', 'priority', 'todo'];
-  modal(ctx, { key: 'task', content,
-    clear: () => ctx.setMarks(Object.fromEntries(fields.map(key => [key, undefined]))),
-    submit: form => {
-      const start = form.get('start'), due = form.get('due');
-      if (start && due && start > due) return ctx.t('invalidDate');
-      Object.assign(task, { start: start || undefined, due: due || undefined, todo: form.has('todo') });
-      for (const key of ['duration', 'progress', 'priority']) task[key] = Number(form.get(key)) || undefined;
-      task.progress = form.get('progress') === '' ? undefined : Number(form.get('progress'));
-      ctx.setMarks(task);
-    } });
 }
 
 const symbols = {

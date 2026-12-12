@@ -93,7 +93,8 @@ export function prepareTopic(root, sheet) {
     const icons = [data.marker, data.priority && String(data.priority) + '!', data.note && !sheet.canvas.notes && '✎'];
     node.icons = [...(node.icons || []), ...icons.filter(Boolean)];
     const task = [data.start, data.due].filter(Boolean).join(' – ');
-    node.tags = [...(data.labels || []), task, data.progress != null && data.progress + '%'].filter(Boolean);
+    const details = data.hideTask ? [] : [data.assignee, task, data.progress != null && data.progress + '%'];
+    node.tags = [...new Set([...(data.labels || []), ...details].filter(Boolean))];
   }
   return tree;
 }
@@ -138,6 +139,11 @@ export function decorateNodes(ctx) {
   const lengths = new Map(), visible = [...map.nodes.querySelectorAll('.me-tpc')];
   for (const topic of visible) {
     const node = topic.nodeObj;
+    const handle = topic.nextElementSibling;
+    if (handle?.classList.contains('me-epd')) {
+      handle.title = ctx.t(node.expanded === false ? 'unfold' : 'fold');
+      handle.textContent = node.expanded === false ? String(nodes(node).length - 1) : '';
+    }
     const mark = byId.get(node.id);
     topic.querySelectorAll(':scope > .decoration').forEach(child => child.remove());
     if (sheet.canvas.equalWidth && !mark?.style?.width) topic.style.width = '';

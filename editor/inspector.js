@@ -5,6 +5,7 @@ import { mark, layoutKey } from './workbook';
 import { pitchSettings } from './presentation';
 import { outline } from './outline';
 import { annotationProperties } from './objectProperties';
+import { quickStylePanel, styleActions } from './quickStyle';
 
 const fonts = ['system', 'sans', 'serif', 'mono', 'rounded'];
 const lines = ['solid', 'dashed', 'dotted'];
@@ -88,7 +89,7 @@ function styleFields(ctx) {
     ctx.style(patch);
   });
   return [shape(ctx, tools, style, css), typography(ctx, tools, style, css), structure(ctx),
-    branch(ctx, tools, { ...sheet.canvas, ...style }),
+    branch(ctx, tools, { ...sheet.canvas, ...style }), quickStylePanel(ctx),
     row(ctx, '', button(ctx, 'reset', { icon: false, text: true, className: 'wide' }))];
 }
 
@@ -149,7 +150,7 @@ export function drawPanel(ctx) {
 }
 
 export function bindInspector(ctx) {
-  ctx.closed = new Set();
+  ctx.closed = new Set(['quickStyle']);
   ctx.showPanel = name => {
     const wasOpen = !!ctx.panel;
     ctx.panel = name;
@@ -174,6 +175,7 @@ export function bindInspector(ctx) {
     });
   };
   return {
+    ...styleActions(ctx),
     bold: () => ctx.style({ weight: Number(getComputedStyle(ctx.topic()).fontWeight) >= 600 ? 400 : 700 }),
     italic: () => ctx.style({ italic: !ctx.currentMark().style?.italic }),
     underline: () => ctx.style({ underline: !ctx.currentMark().style?.underline }),

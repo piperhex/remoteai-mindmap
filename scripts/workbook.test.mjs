@@ -5,13 +5,14 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 
 // Use the same browser dependencies as the shipped editor, including its TypeScript ID generator.
 const bundle = await build({
-  stdin: { contents: "export * from './editor/workbook'; export * from './editor/xmind'", resolveDir: process.cwd() },
+  stdin: { contents: ['workbook', 'xmind', 'schedule', 'quickStyle', 'treeActions'].map(name =>
+    "export * from './editor/" + name + "'").join('\n'), resolveDir: process.cwd() },
   bundle: true, platform: 'browser', write: false, format: 'esm', loader: { '.svg': 'text' },
 });
 const data = Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const editor = await import('data:text/javascript;base64,' + data);
 const { duplicate, emptySheet, exportXmind, fragment, importXmind, nameFor, newSheet, nodes, outlineText,
-  outlineTree, Workbook, webAddress } = editor;
+  outlineTree, Workbook, webAddress, singleSheet, taskRange, updateTasks, updateStyle } = editor;
 
 function t(key, args) {
   if (key === 'branchName') return 'Branch ' + args.n;
@@ -132,6 +133,111 @@ test('imports ignore unsafe links, file identifiers, unknown CSS and HTML', () =
   assert.deepEqual(sheet.marks, []);
   assert.throws(() => importXmind(zipSync({ 'content.xml': strToU8('invalid') }), t));
   assert.throws(() => importXmind(zipSync({ 'content.json': new Uint8Array(5 * 1024 * 1024) }), t));
+});
+
+test('single-sheet exports keep internal links and omit targets on other sheets without editing the original', () => {
+  const sheet = logic();
+  const external = newSheet('down', t);
+  sheet.marks.push({ id: sheet.root.children[2].id, target: external.root.id });
+  const { sheets } = importXmind(exportXmind(singleSheet(sheet), t), t);
+  assert.equal(sheets.length, 1);
+  verifyReferences(sheets[0]);
+  assert.equal(sheets[0].marks.filter(mark => mark.target).length, 1);
+  assert.equal(sheet.marks.at(-1).target, external.root.id);
+});
+
+test('standard Xmind markers carry progress, preserve numeric labels and leave todos independent', () => {
+  const sheet = logic();
+  const [a,b,c,d] = sheet.root.children;
+  sheet.marks = [{ id: a.id, priority: 2, progress: 60, labels: ['Scope'] },
+    { id: b.id, progress: 45, labels: ['45%'] }, { id: c.id, todo: true }, { id: d.id, todo: false }];
+  const bytes = exportXmind(singleSheet(sheet), t);
+  const files = unzipSync(bytes);
+  const root = JSON.parse(new TextDecoder().decode(files['content.json']))[0].rootTopic;
+  const [first, second, third] = root.children.attached;
+  assert.deepEqual(first.markers.map(m => m.markerId), ['priority-2', 'task-5oct']);
+  assert.deepEqual(first.labels, ['Scope', '60%']);
+  assert.deepEqual(second.labels, ['45%']);
+  assert.equal(third.markers[0].markerId, 'task-done');
+  const [result] = importXmind(bytes, t).sheets;
+  const marks = result.root.children.map(node => result.marks.find(mark => mark.id === node.id));
+  assert.deepEqual(marks[0].labels, ['Scope']);
+  assert.equal(marks[0].progress, 60);
+  assert.deepEqual(marks[1].labels, ['45%']);
+  assert.equal(marks[2].todo, true);
+  assert.equal(marks[2].progress, undefined);
+  assert.equal(marks[3].todo, false);
+  const portable = importXmind(zipSync({ 'content.json': files['content.json'] }), t).sheets[0];
+  assert.equal(portable.marks[0].progress, 60);
+  assert.equal(portable.marks[2].progress, 100);
+});
+
+test('task dependencies cascade without cycles, survive exports and stay local when copying', () => {
+  const sheet = logic();
+  const [a, b, c] = sheet.root.children;
+  sheet.marks = [{ id: c.id, predecessor: b.id, duration: 1, hideTask: true },
+    { id: b.id, predecessor: a.id, duration: 3, assignee: 'Ada' },
+    { id: a.id, start: '2028-02-28', duration: 2 }];
+  assert.equal(updateTasks(sheet, [a.id], { due: '2028-02-29' }), undefined);
+  assert.equal(sheet.marks[1].start, '2028-03-01');
+  assert.equal(sheet.marks[0].due, '2028-03-04');
+  assert.equal(updateTasks(sheet, [a.id], { due: '2028-03-02' }), undefined);
+  assert.equal(sheet.marks[1].start, '2028-03-03');
+  assert.equal(sheet.marks[0].due, '2028-03-06');
+  assert.equal(taskRange({ start: '1970-01-01', duration: 4 }).end, 3);
+  assert.equal(updateTasks(duplicate(sheet), [], {}), undefined);
+  assert.equal(updateTasks(structuredClone(sheet), [a.id], { predecessor: c.id }), 'taskCycle');
+  assert.equal(updateTasks(structuredClone(sheet), [a.id], { due: '2027-01-01' }), 'invalidDate');
+  for (const clone of [duplicate(sheet), importXmind(exportXmind(singleSheet(sheet), t), t).sheets[0]]) {
+    const [first, second, third] = clone.root.children;
+    const get = topic => clone.marks.find(item => item.id === topic.id);
+    assert.equal(get(second).predecessor, first.id);
+    assert.equal(get(third).predecessor, second.id);
+    assert.equal(get(second).assignee, 'Ada');
+    assert.equal(get(third).hideTask, true);
+  }
+  assert.equal(fragment(sheet, [b]).marks[0].predecessor, undefined);
+});
+
+test('applying a topic style to a level or descendants preserves individual widths and annotations', () => {
+  const sheet = logic();
+  const [a, b] = sheet.root.children;
+  a.children = [{ id: 'nested', topic: 'Child' }];
+  sheet.marks[0].style.width = 230;
+  sheet.marks[1].style = { width: 180 };
+  updateStyle(sheet, a.id, 'styleLevel');
+  assert.equal(sheet.marks[1].style.width, 180);
+  assert.equal(sheet.marks[1].style.text, '#356799');
+  assert.equal(sheet.marks[1].id, b.id);
+  assert.equal(sheet.marks[1].priority, 2);
+  assert.equal(sheet.marks.some(item => item.id === 'nested'), false);
+  updateStyle(sheet, a.id, 'styleBelow');
+  assert.equal(sheet.marks.at(-1).style.width, undefined);
+  assert.equal(sheet.marks.at(-1).style.text, '#356799');
+});
+
+test('moving a whole branch keeps nested summary children, task dates and incoming relationships', () => {
+  const sheet = newSheet('right', t);
+  const [a, b, c, d] = sheet.root.children;
+  a.children = [{ id: 'start', topic: 'Start' }, { id: 'end', topic: 'End' }];
+  sheet.groups.push({ id: 'phase', kind: 'summary', label: 'Milestone', members: ['start', 'end'],
+    subtopics: [d.id] });
+  sheet.arrows.push({ id: 'reference', label: 'Depends', from: b.id, to: 'end' });
+  sheet.marks.push({ id: d.id, due: '2026-12-14', predecessor: 'start' });
+  const book = new Workbook({ sheets: [sheet] });
+  editor.treeActions({ change: fn => book.change(fn), topic: () => ({ nodeObj: a }), t }).moveToSheet();
+  const [original, moved] = book.sheets;
+  const link = original.root.children[0];
+  assert.equal(original.marks.find(item => item.id === link.id).target, a.id);
+  assert.equal(original.arrows[0].to, link.id);
+  assert.deepEqual(original.root.children.map(node => node.id), [link.id, b.id, c.id]);
+  assert.equal(moved.root.id, a.id);
+  assert.deepEqual(moved.groups[0].subtopics, [d.id]);
+  assert.equal(moved.marks[0].due, '2026-12-14');
+  assert.equal(moved.marks[0].predecessor, 'start');
+  assert.equal(importXmind(exportXmind(book, t), t).sheets[1].groups[0].subtopics.length, 1);
+  book.undo();
+  assert.deepEqual(book.sheet, sheet);
 });
 
 test('round trips tasks, precise layout and relationship settings without bringing file handles across', () => {
