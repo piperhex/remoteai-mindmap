@@ -1,4 +1,4 @@
-import { previewMime } from '../../../shared/mind-map/thumbnail';
+import { previewMime } from '../vendor/shared/mind-map/thumbnail';
 
 const placeholder = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 88" fill="none" stroke="#78908f" stroke-width="2">'

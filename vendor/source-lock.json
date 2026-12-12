@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/piperhex/remoteai-shared.git",
+  "revision": "cd6dff2842b3d063221f58af32cc38eb1f210905",
+  "files": {
+    "LICENSE": "84a63ace819715986d7c254172c3030f5d94ecaefebab778a84c2843e0068b87",
+    "chat/threadScrollbar.less": "9c76a09ebb879bdfaeb47eaff2780947dcecdfba491d3215d248469327fb62e7",
+    "mind-map/model.ts": "488ec1d10f7b5fc5c97791f4fa1c4cf1cbb3e885668ea366d502bb38ba072d88",
+    "mind-map/thumbnail.ts": "a871aecc5dfb22c026c05c1e94e76b4decfea162a68cfcf69d890103578b5da1"
+  }
+}

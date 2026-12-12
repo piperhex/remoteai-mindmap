@@ -1,5 +1,5 @@
 import MindElixir from '../src/index';
-import { previewMime } from '../../../shared/mind-map/thumbnail';
+import { previewMime } from '../vendor/shared/mind-map/thumbnail';
 import { createThumbnails, decorateTopic } from './thumbnails';
 import './editor.css';
 

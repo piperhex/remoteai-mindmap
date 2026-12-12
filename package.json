@@ -4,7 +4,15 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "scripts": { "build": "node scripts/build.mjs" },
-  "devDependencies": { "esbuild": "0.25.12", "less": "^4.9.0" },
+  "repository": "https://github.com/piperhex/remoteai-mindmap.git",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/shared.mjs && node scripts/build.mjs --check && node --test scripts/documents.test.mjs",
+    "sync:shared": "node scripts/shared.mjs --sync"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "less": "^4.9.0"
+  },
   "upstream": "https://github.com/SSShooter/mind-elixir-core/tree/b11fafc73e53381f94ed735d611697b472c699f7"
 }
