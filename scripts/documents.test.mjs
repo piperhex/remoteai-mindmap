@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { browserDocument } from '../browser.js';
-import { mindMapHTML } from '../document.js';
+import { browserDocument } from '@remoteai/mind-elixir/browser.js';
+import { mindMapHTML } from '@remoteai/mind-elixir/document.js';
 
 test('the native WebView document embeds the complete runtime for offline use', () => {
-  const runtime = readFileSync(new URL('../runtime.js', import.meta.url), 'utf8');
+  const runtime = readFileSync(new URL(import.meta.resolve('@remoteai/mind-elixir/runtime.js')), 'utf8');
   const script = runtime.slice(runtime.indexOf('\n') + 1);
   assert.ok(mindMapHTML.includes('<script>' + script + '</script>'));
   assert.doesNotMatch(mindMapHTML, /<script src=|__SCRIPT__|__ORIGIN__/);
