@@ -1,18 +1,20 @@
 {
   "name": "@remoteai/mind-elixir",
-  "version": "6.0.3",
+  "version": "6.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "repository": "https://github.com/piperhex/remoteai-mindmap.git",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "npm run pack:release && node scripts/test-package.mjs",
+    "check": "node --test scripts/workbook.test.mjs && npm run pack:release && node scripts/test-package.mjs",
     "pack:release": "npm run build && node scripts/pack.mjs",
     "sync:shared": "node scripts/shared.mjs --sync"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
+    "fflate": "0.8.4",
+    "katex": "0.16.47",
     "less": "^4.9.0"
   },
   "upstream": "https://github.com/SSShooter/mind-elixir-core/tree/b11fafc73e53381f94ed735d611697b472c699f7"

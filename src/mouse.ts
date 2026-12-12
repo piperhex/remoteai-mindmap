@@ -413,6 +413,8 @@ export default function (mind: MindElixir) {
 
   const handleContextMenu = (e: MouseEvent) => {
     e.preventDefault()
+    // A host menu owns selection immediately. Delayed reselection can pan to a detached topic after an edit.
+    if (!mind.contextMenu) return
     // Only handle right-click for context menu
     if (e.button !== 2) return
     if (!mind.editable) return

@@ -14,7 +14,9 @@ const { css: scrollbarCSS } = await less.render(await readFile(scrollbar, 'utf8'
 const css = result.outputFiles.find(file => file.path.endsWith('.css')).text + scrollbarCSS;
 // Keep the original document terminator so exported browser and WebView snapshots stay byte-identical.
 const template = (await readFile(new URL('../editor/index.html', import.meta.url), 'utf8')).trimEnd() + '\r\n';
-const notices = await Promise.all(['../LICENSE', '../src/viselect/LICENSE'].map(path =>
+const licenses = ['../LICENSE', '../src/viselect/LICENSE', '../node_modules/fflate/LICENSE',
+  '../node_modules/katex/LICENSE'];
+const notices = await Promise.all(licenses.map(path =>
   readFile(new URL(path, import.meta.url), 'utf8')));
 const shell = template.replace('<html>', () => '<!--\n' + notices.join('\n') + '\n-->\n<html>')
   .replace('/* theme */', () => css);

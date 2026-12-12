@@ -278,6 +278,8 @@ export function handleNodeDragEnd(mind: MindElixir, state: NodeDragState, e: Poi
   state.ghost.innerHTML = ''
 
   // Perform move operation if dragging occurred
+  const droppedOutside = state.isDragging && !state.meet &&
+    Math.hypot(e.clientX - state.startX, e.clientY - state.startY) > 30
   if (state.isDragging && state.meet) {
     clearPreview(state.meet)
     if (state.insertType === 'before') {
@@ -295,6 +297,7 @@ export function handleNodeDragEnd(mind: MindElixir, state: NodeDragState, e: Poi
   state.insertType = null
   state.meet = null
   state.pointerId = null
+  if (droppedOutside) mind.bus.fire('dropOnCanvas', e, dragged.map(topic => topic.nodeObj))
 }
 
 export function handleNodeDragCancel(mind: MindElixir, state: NodeDragState): void {

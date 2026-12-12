@@ -66,6 +66,7 @@ export type SelectionEventMap = {
 
 /** Viewport and map state events. */
 export type ViewportEventMap = {
+  dropOnCanvas: (event: PointerEvent, topics: NodeObj[]) => void
   changeDirection: (direction: number) => void
   scale: (scale: number) => void
   move: (data: { dx: number; dy: number }) => void

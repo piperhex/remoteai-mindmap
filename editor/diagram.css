@@ -1,0 +1,104 @@
+#canvas .map-container {
+  font: inherit;
+  font-family: var(--map-font);
+  background: transparent;
+  -webkit-touch-callout: none;
+}
+#canvas .me-tpc {
+  position: relative; text-align: center; max-width: 28em; overflow-wrap: anywhere;
+  color: var(--color); line-height: 1.45; font-weight: 480; padding: .4em .7em;
+}
+#canvas .me-tpc > .text { max-width: 100%; vertical-align: middle; }
+#canvas .me-root .me-tpc {
+  padding: .62em 1.22em; font-size: 1.46rem; font-weight: 700;
+  border: none; color: var(--root-color); box-shadow: var(--shadow);
+}
+#canvas .me-main > .me-wrapper > .me-parent > .me-tpc {
+  padding: .58em 1.1em; font-weight: 570; font-size: 1.08rem;
+  color: var(--main-color); box-shadow: var(--shadow);
+}
+.logic #canvas .me-root .me-tpc { font-size: 1.82rem; font-weight: 700; border-radius: .33em; box-shadow: none; }
+.logic #canvas .me-main > .me-wrapper > .me-parent > .me-tpc {
+  font-size: 1.2rem; font-weight: 620; border-radius: .42em; box-shadow: none;
+}
+.logic #canvas .me-main > .me-wrapper.summary-child > .me-parent > .me-tpc {
+  color: var(--map-ink); background: transparent; font-size: 1rem; font-weight: 480;
+  padding: .4em .7em; border: 0;
+}
+#canvas .me-tpc.selected { outline: 2px solid var(--selected); outline-offset: 2px; }
+#canvas .me-tpc > button { pointer-events: auto; }
+#canvas .quick-add, #canvas .topic-link, #canvas .topic-check {
+  padding: 0; min-height: 0; min-width: 0; width: 1.2em; height: 1.2em;
+  color: inherit; vertical-align: middle; border: 0; background: transparent;
+}
+#canvas .quick-add {
+  position: absolute; z-index: 12; left: calc(100% + .53rem); top: 50%; transform: translateY(-50%);
+  width: 1.38rem; height: 1.38rem; background: #3299f2; color: white; border-radius: 50%;
+}
+#canvas .quick-add svg { width: 1.05rem; height: 1.05rem; }
+#canvas .lhs .quick-add, [data-layout=left] #canvas .me-root .quick-add {
+  left: auto; right: calc(100% + .6rem);
+}
+#canvas .down .quick-add { top: calc(100% + .6rem); left: 50%; transform: translateX(-50%); }
+#canvas .topic-link { margin-left: .38em; }
+#canvas .topic-check { margin-right: .38em; width: .93em; height: .93em; border: 1.6px solid; border-radius: .21em; }
+#canvas .topic-check[aria-pressed=false] svg { visibility: hidden; }
+#canvas .topic-check[aria-pressed=true] + .text { text-decoration: line-through; }
+#canvas .topic-link svg, #canvas .topic-check svg { height: 95%; width: 95%; }
+#canvas .me-epd, #canvas .me-main > .me-wrapper > .me-parent > .me-epd { z-index: 11; }
+#canvas .me-parent:has(.quick-add) > .me-epd { opacity: 1; top: -10px; }
+#canvas .me-parent:has(.quick-add) > .me-epd.minus { opacity: .65; }
+#canvas .me-tpc:has(> img) { padding: .4rem .4rem .55rem; }
+#canvas .me-tpc > img {
+  max-width: 100%; margin: 0 auto .4rem; background: var(--canvas);
+  border: 1px solid var(--line); border-radius: .45rem;
+}
+#canvas .me-tpc .tags { font-size: .83rem; }
+#canvas .me-tpc .tags span { background: var(--hover); color: var(--ink); }
+#canvas .order { opacity: .78; }
+#canvas .topic-note, #canvas .callout, #canvas .equation, #canvas .sticker {
+  display: block; max-width: 22em; font-size: .9rem; margin: .35em auto 0; font-weight: normal;
+}
+#canvas .topic-note { text-align: start; padding-top: .38em; border-top: 1px solid currentColor; opacity: .86; }
+#canvas .callout { background: #fff4bf; color: #57420c; border-radius: .45rem; padding: .28em .68em; }
+#canvas .equation { font: 1.12em math; }
+#canvas .illustration { display: block; width: 8rem; max-width: 100%; margin: 0 auto .38em; border-radius: .35em; }
+#canvas .sticker { font-size: 2.1rem; margin: 0 auto .24rem; }
+#canvas .me-main > .me-wrapper.floating { position: absolute; margin: 0; cursor: move; }
+#canvas .me-main > .me-wrapper.summary-child { position: absolute; margin: 0; }
+#canvas .me-main > .me-wrapper:is(.floating,.summary-child) { width: max-content; max-width: none; }
+#canvas .range-handle {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: auto; z-index: 26;
+  height: 12px; width: 12px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--selected); touch-action: none;
+}
+#canvas .range-handle::after { content: ''; position: absolute; inset: -6px; }
+#canvas .me-tpc.range-preview { outline: 2px solid var(--selected); outline-offset: 3px; }
+#canvas .floating > .me-parent > .me-tpc, #canvas .movable > .me-parent > .me-tpc { cursor: move; }
+#canvas .resize-topic {
+  pointer-events: auto; position: absolute; top: 50%; left: -5px; transform: translate(-50%, -50%);
+  background: var(--surface); border: 1.5px solid var(--selected); border-radius: 3px;
+  width: 7px; height: 13px; padding: 0; min-height: 0; min-width: 0; cursor: ew-resize; z-index: 13;
+  touch-action: none;
+}
+#canvas .resize-topic.right { left: calc(100% + 5px); }
+#canvas .resize-topic::before { content: ''; position: absolute; inset: -6px -2px; }
+#canvas .resize-topic:hover { background-color: var(--selected); }
+#canvas .map-container .me-tpc > button > * { pointer-events: none; }
+#canvas .map-region { position: absolute; border: 1.5px solid; border-radius: .78rem; pointer-events: none; }
+#canvas .map-region > button {
+  pointer-events: auto; position: absolute; left: .5rem; top: 0; transform: translateY(-60%); font-size: .86rem;
+  padding: .15em .52em; max-width: 92%; min-height: 0; text-overflow: ellipsis;
+  overflow: hidden; white-space: nowrap; background: var(--map-background); z-index: 12;
+}
+#canvas .map-region.zone > button { font-weight: 650; }
+#canvas .lines, #canvas .topiclinks, #canvas .summary, #canvas .linkcontroller { overflow: visible; }
+#canvas .me-root, #canvas .me-parent { z-index: 3; }
+#canvas .svg-label { z-index: 22; }
+#canvas .svg-label[data-type=summary] { padding: .46em .8em; border-radius: .57em; font-weight: 580; }
+#canvas .svg-label[data-type=arrow] { background-color: var(--map-background); }
+#canvas #input-box { line-height: 1.45; background: var(--map-background); overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  #canvas .quick-add { height: 1.65rem; width: 1.65rem; }
+  #canvas .quick-add::after, #canvas .me-epd::after { content: ''; position: absolute; inset: -6px; }
+}

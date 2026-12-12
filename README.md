@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.0.3/remoteai-mind-elixir-6.0.3.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.1.0/remoteai-mind-elixir-6.1.0.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -28,6 +28,32 @@ import { mindMapHTML } from '@remoteai/mind-elixir/document.js';
 const source = { html: mindMapHTML };
 ```
 
+## Editing a workbook
+
+The plus button next to the sheet tabs creates a blank sheet, a logic chart, a two-sided map or an
+organization chart. It also imports indented outlines and unencrypted Xmind workbooks with JSON content.
+Right-click or long-press a topic or sheet to see its commands. The zoom menu includes the full shortcut list.
+The inspector controls branch routing, topic styles, slide settings and the canvas for the current sheet.
+Undo and redo span changes to all sheets. Switching a sheet by itself does not add an edit.
+
+Xmind export writes all sheets. It includes topics, notes, labels, links, relationships and compatible
+groupings. A separate section of the file metadata preserves extra editor settings when the content is
+unchanged. Other editors may ignore or remove it. Attachments stay in the host. PNG exports the visible
+diagram, including offscreen branches. Markdown exports the active sheet's outline.
+
+## Host integration
+
+The editor posts `ready` when the runtime starts. Respond with `render` containing the host labels, appearance,
+sync state and either the original `tree` or a `book` with `sheets` and a separate `active` root ID.
+The editor posts `edit` with a complete workbook on changes and `activate` on navigation. Persist navigation
+locally. Send state updates without a document unless an external change requires replacing it. Include
+`attachment: true` on a host attachment update so it participates in the existing undo history.
+
+The Remote AI shared package provides `mind-map/editorSession.ts` and `mind-map/bridge.ts` for host
+integrations. Validate the sending frame and message fields. The host owns persistence, recording, the file
+picker, downloads, thumbnail lookup, clipboard writes and confirmed HTTP(S) links. Supply the matching
+`client.mindMap` labels from `@remoteai/i18n`. The editor runs without a network connection.
+
 ## Develop independently
 
 ```sh
@@ -41,7 +67,7 @@ to test both document formats.
 
 ## Update shared inputs
 
-The build uses a pinned snapshot of the scrollbar mixin, thumbnail helper and its model types.
+The build uses a pinned snapshot of the scrollbar mixin, sheet settings validator, thumbnail helper and model types.
 To refresh it, point the following command at a checkout of
 [remoteai-shared](https://github.com/piperhex/remoteai-shared) on the intended published commit.
 The exporter reads Git objects at HEAD and records their hashes in `vendor/source-lock.json`.
@@ -58,5 +84,5 @@ Push the matching `mindmap-v<version>` tag to build and publish the npm archive 
 on GitHub. Use a new version for every release. Update the pinned URL and lockfile separately in
 each application. The parent gitlink has no effect on installed versions.
 
-Mind Elixir and the bundled viselect code retain their [MIT](LICENSE) [licenses](src/viselect/LICENSE).
+Mind Elixir, viselect, fflate and KaTeX retain their MIT notices in both generated documents.
 The [shared snapshot](vendor/shared/LICENSE) is licensed under Apache 2.0.
