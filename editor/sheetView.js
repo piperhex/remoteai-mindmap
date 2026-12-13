@@ -1,4 +1,5 @@
 import { getTranslate } from '../src/utils/index';
+import { translateMap } from '../src/utils/panHelper';
 
 // Viewport and selection belong to the open editor, never to the synchronized document or undo history.
 export function keepView(ctx, previous) {
@@ -22,5 +23,5 @@ export function restoreView(ctx) {
   }
   map.scale(view.scale);
   const current = getTranslate(map.map.style.transform);
-  map.move(view.position.x - current.x, view.position.y - current.y);
+  translateMap(map, view.position.x - current.x, view.position.y - current.y);
 }

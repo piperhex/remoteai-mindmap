@@ -36,6 +36,10 @@ Right-click or long-press a topic or sheet to see its commands. The zoom menu in
 The inspector controls branch routing, topic styles, slide settings and the canvas for the current sheet.
 Undo and redo span changes to all sheets. Switching a sheet by itself does not add an edit.
 
+Drag the central topic to move the whole sheet in the viewport. Double-click or double-tap a topic's
+picture to open it, or its title to edit the text. The topic menu gives access to all pictures on the
+topic and can remove individual pictures. The attachment bar lists other files and recordings.
+
 Use the tab menu to make an immediate duplicate or copy a sheet and paste it after another one.
 The menu can also save that sheet as an independent Xmind file. The export menu offers the whole workbook
 and the current sheet. Exports include topics, notes, labels, links, progress markers, relationships and
@@ -60,6 +64,12 @@ The Remote AI shared package provides `mind-map/editorSession.ts` and `mind-map/
 integrations. Validate the sending frame and message fields. The host owns persistence, recording, the file
 picker, downloads, thumbnail lookup, clipboard writes and confirmed HTTP(S) links. Supply the matching
 `client.mindMap` labels from `@remoteai/i18n`. The editor runs without a network connection.
+
+Set `state.imagePreview` when the host handles `viewImage` requests. Resolve the topic ID, file hash
+and name against the stored document before showing the original. The separate `preview` request asks
+only for the inline picture. Its response can carry a small image data URL or a browser-local Blob.
+Increment `state.imageRefresh` to retry missing previews. The editor releases Blob URLs as topics leave
+the sheet. Keep file bytes and local paths outside the workbook.
 
 ## Develop independently
 

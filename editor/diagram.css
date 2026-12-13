@@ -11,8 +11,10 @@
 #canvas .me-tpc > .text { max-width: 100%; vertical-align: middle; }
 #canvas .me-root .me-tpc {
   padding: .62em 1.22em; font-size: 1.46rem; font-weight: 700;
-  border: none; color: var(--root-color); box-shadow: var(--shadow);
+  border: none; color: var(--root-color); box-shadow: var(--shadow); cursor: grab;
 }
+#canvas .me-root .me-tpc:active { cursor: grabbing; }
+#canvas .me-root #input-box { cursor: text; }
 #canvas .me-main > .me-wrapper > .me-parent > .me-tpc {
   padding: .58em 1.1em; font-weight: 570; font-size: 1.08rem;
   color: var(--main-color); box-shadow: var(--shadow);

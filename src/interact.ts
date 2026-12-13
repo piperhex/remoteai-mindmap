@@ -4,6 +4,7 @@ import { rmSubline } from './nodeOperation'
 import type { Topic, Wrapper } from './types/dom'
 import type { ExpandNodeOptions, MindElixirData, NodeObj } from './types/index'
 import { fillParent, getTranslate, setExpand } from './utils/index'
+import { translateMap } from './utils/panHelper'
 
 function collectData(instance: MindElixir) {
   return {
@@ -171,14 +172,11 @@ export const scaleFit = function (this: MindElixir) {
  * can let the event bubble when the map is stuck at the edge.
  */
 export const move = function (this: MindElixir, dx: number, dy: number, smooth = false): boolean {
-  const { map, scaleVal, bus, container, nodes } = this
+  const { map, container, nodes } = this
   if (smooth && map.style.transition === 'transform 0.3s') {
     // Prevent consecutive smooth moves
     return false
   }
-  const transform = map.style.transform
-  let { x, y } = getTranslate(transform)
-
   const cRect = container.getBoundingClientRect()
   const nRect = nodes.getBoundingClientRect()
 
@@ -198,21 +196,7 @@ export const move = function (this: MindElixir, dx: number, dy: number, smooth =
     dy = Math.max(dy, Math.min(0, centerY - nRect.bottom))
   }
 
-  if (dx === 0 && dy === 0) return false
-
-  x += dx
-  y += dy
-
-  if (smooth) {
-    map.style.transition = 'transform 0.3s'
-    setTimeout(() => {
-      map.style.transition = 'none'
-    }, 300)
-  }
-  map.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scaleVal})`
-
-  bus.fire('move', { dx, dy })
-  return true
+  return translateMap(this, dx, dy, smooth)
 }
 
 /**

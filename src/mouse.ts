@@ -2,7 +2,7 @@ import type MindElixir from './index'
 import { createNodeDragState, handleNodeDragStart, handleNodeDragMove, handleNodeDragEnd, handleNodeDragCancel } from './plugin/nodeDraggable'
 import { handleWheelZoom } from './plugin/keypress'
 import type { Expander, ArrowSvg, Topic, SummarySvg } from './types/dom'
-import { getDistance, isTopic, on } from './utils'
+import { getDistance, isTopic, on, topicTapTarget } from './utils'
 
 export default function (mind: MindElixir) {
   const { panHelper, container } = mind
@@ -20,15 +20,19 @@ export default function (mind: MindElixir) {
         this.clear()
         return
       }
-      const currentTime = new Date().getTime()
+      const currentTime = e.timeStamp
       const tapLength = currentTime - this.lastTap
-      const isDoubleClick = tapLength < this.DOUBLE_CLICK_THRESHOLD && tapLength > 0 && this.lastTapTarget === e.target
+      const element = e.target as HTMLElement
+      const hit = isTopic(element) ? topicTapTarget(element, e) : element
+      const isDoubleClick = this.lastTapTarget === hit && tapLength >= 0 && tapLength < this.DOUBLE_CLICK_THRESHOLD
 
       this.lastTap = currentTime
-      this.lastTapTarget = e.target
+      this.lastTapTarget = hit
 
       if (isDoubleClick) {
-        callback(e)
+        this.clear()
+        if (hit instanceof HTMLImageElement) mind.bus.fire('previewImage', hit)
+        else callback(e)
       }
     },
     clear() {
@@ -172,6 +176,7 @@ export default function (mind: MindElixir) {
     }
     if (panHelper.moved) {
       panHelper.clear()
+      e.stopPropagation()
       return
     }
 
@@ -195,8 +200,7 @@ export default function (mind: MindElixir) {
     const target = e.target as HTMLElement
     if (isTopic(target)) {
       mind.selectNode(target as Topic)
-      // On nodes with an image, only a double click on the text area enters
-      // editing; double clicking the image just selects the node.
+      // Leave the space around the image and text available for selection.
       if (target.image) {
         const rect = target.text.getBoundingClientRect()
         const { clientX, clientY } = e
@@ -210,17 +214,44 @@ export default function (mind: MindElixir) {
     handleSvgLabelInteraction(target, true)
   }
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (e.pointerType === 'touch') {
-      if (pinchHelper.handlePointerDown(e)) {
-        mind.ptState = State.Pinch
-        longPressHelper.clear()
-        panHelper.clear()
-        if (nodeDragState.isDragging || nodeDragState.pointerId !== null) {
-          handleNodeDragCancel(mind, nodeDragState)
-        }
-        return
+  const selectTopic = (target: Topic, e: PointerEvent, rootPan: boolean) => {
+    mind.selection?.cancel()
+    const selected = mind.currentNodes?.includes(target)
+    if (e.ctrlKey || e.metaKey || mind.mobileMultiSelect) {
+      // Wait for pointerup before toggling an existing selection so it can still be dragged.
+      if (selected) nodeToDeselect = target
+      else {
+        if (mind.currentArrow || mind.currentSummary) mind.clearSelection()
+        mind.selection?.select(target)
       }
+      return
+    }
+    if (selected) return
+    if (!rootPan) return mind.selectNode(target)
+    // Starting a recenter animation here would move the root away from the pointer.
+    mind.clearSelection()
+    mind.selection?.select(target)
+  }
+
+  const startTopicDrag = (target: Topic, e: PointerEvent) => {
+    const start = (event: PointerEvent) => {
+      if (!handleNodeDragStart(mind, nodeDragState, event, event.pointerType === 'touch')) return
+      mind.ptState = State.Drag
+      target.setPointerCapture(event.pointerId)
+    }
+    if (e.pointerType !== 'touch') return start(e)
+    mind.ptState = State.DragWait
+    longPressHelper.start(e, start)
+  }
+
+  const handlePointerDown = (e: PointerEvent) => {
+    if (pinchHelper.handlePointerDown(e)) {
+      mind.ptState = State.Pinch
+      nodeToDeselect = null
+      longPressHelper.clear()
+      panHelper.clear()
+      if (nodeDragState.isDragging || nodeDragState.pointerId !== null) handleNodeDragCancel(mind, nodeDragState)
+      return
     }
 
     if (mind.ptState === State.Pinch) return
@@ -229,8 +260,9 @@ export default function (mind: MindElixir) {
     const isSelectionButton = e.button === mind.mouseSelectionButton
 
     // A blank map tap clears the current selection before panning.
-    const isBlankMapTap =
-      target === container && (e.pointerType === 'touch' || (mind.mouseSelectionButton === 2 && e.button === 0 && e.pointerType === 'mouse'))
+    const primaryClick = e.button === 0 && e.pointerType === 'mouse'
+    const isBlankMapTap = target === container &&
+      (e.pointerType === 'touch' || (mind.mouseSelectionButton === 2 && primaryClick))
     if (isBlankMapTap) {
       mind.clearSelection()
     }
@@ -249,65 +281,25 @@ export default function (mind: MindElixir) {
     }
 
     const isTopicEl = isTopic(target)
-    // When the selection button is configured as right-click, left-clicking a
-    // draggable topic must be owned by node dragging rather than map panning.
-    // Root topics cannot be dragged, so they still fall through to map panning.
-    const isDraggableTopic = mind.editable && isTopicEl && !!target.nodeObj.parent && e.button === 0 && e.pointerType === 'mouse'
+    const rootPan = isTopicEl && !target.nodeObj.parent && e.button === 0
+    const isDraggableTopic = mind.editable && isTopicEl && !!target.nodeObj.parent && primaryClick
     if (!isDraggableTopic) {
-      panHelper.handlePointerDown(e)
+      panHelper.handlePointerDown(e, rootPan)
       if (panHelper.mousedown) {
         mind.ptState = State.Pan
       }
-    }
+    } else panHelper.clear()
 
-    if (e.button === 0 || e.pointerType === 'touch') {
-      if (isTopicEl) {
-        mind.selection?.cancel()
-        const nodes = mind.currentNodes || []
-        const isMulti = e.ctrlKey || e.metaKey || mind.mobileMultiSelect
-
-        if (isMulti) {
-          if (nodes.includes(target as Topic)) {
-            // Note: Deselection is handled in pointerup to prevent conflicts with dragging.
-            // When mobileMultiSelect is enabled, we want to allow dragging already selected nodes
-            // without immediately deselecting them on pointerdown.
-            nodeToDeselect = target as Topic
-          } else {
-            if (mind.currentArrow || mind.currentSummary) {
-              mind.clearSelection()
-            }
-            mind.selection?.select(target as Topic)
-          }
-        } else if (!nodes.includes(target as Topic)) {
-          mind.selectNode(target as Topic)
-        }
-
-        if (!mind.editable) return
-        if (e.pointerType === 'touch') {
-          mind.ptState = State.DragWait
-          longPressHelper.start(e, ev => {
-            if (handleNodeDragStart(mind, nodeDragState, ev, true)) {
-              mind.ptState = State.Drag
-              target.setPointerCapture(ev.pointerId)
-            }
-          })
-        } else {
-          if (handleNodeDragStart(mind, nodeDragState, e, false)) {
-            mind.ptState = State.Drag
-            target.setPointerCapture(e.pointerId)
-          }
-        }
-      } else {
-        handleSvgLabelInteraction(target, false)
-      }
-    }
+    if (e.button !== 0 && e.pointerType !== 'touch') return
+    if (!isTopicEl) return handleSvgLabelInteraction(target, false)
+    selectTopic(target, e, rootPan)
+    if (mind.editable && !rootPan) startTopicDrag(target, e)
   }
 
   const handlePointerMove = (e: PointerEvent) => {
+    // Keep the first finger current when a one-finger pan becomes a two-finger pinch.
+    if (e.pointerType === 'touch') pinchHelper.handlePointerMove(e)
     switch (mind.ptState) {
-      case State.Pinch:
-        pinchHelper.handlePointerMove(e)
-        break
       case State.BoxSelect:
         if (e.pointerType === 'mouse') {
           mind.selection?.move(e)
@@ -378,11 +370,11 @@ export default function (mind: MindElixir) {
         break
     }
 
-    // Detect and handle double-click
-    doubleClickHelper.detect(e, handleDoubleClick)
+    if (isPanning || isDragging || mind.ptState === State.Pinch) doubleClickHelper.clear()
+    else doubleClickHelper.detect(e, handleDoubleClick)
 
-    // 统一将状态重置为 Idle，除了仍在进行中的 Pinch 状态（即屏幕上还有两根及以上的手指）
-    if (mind.ptState !== State.Pinch || pinchHelper.activePointers.size < 2) {
+    // Releasing the final finger of a pinch must not count as the first tap of a double-tap.
+    if (mind.ptState !== State.Pinch || !pinchHelper.activePointers.size) {
       mind.ptState = State.Idle
     }
 

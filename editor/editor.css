@@ -201,8 +201,6 @@ footer {
 }
 .file button:first-child { min-width: 0; flex: 1; text-align: start; }
 .file button:disabled { opacity: 1; color: var(--ink); }
-footer img { display: none; }
-footer img[src] { display: block; flex: none; width: 3rem; height: 2.6rem; object-fit: contain; border-radius: .4rem; }
 footer small { display: block; color: var(--muted); font-size: .86rem; font-weight: normal; }
 @container (max-width: 53rem) {
   #stats, #gantt, #zoomIn, #zoomOut { display: none; }

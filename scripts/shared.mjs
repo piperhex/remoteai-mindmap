@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const repository = 'https://github.com/piperhex/remoteai-shared.git';
-const files = ['LICENSE', 'chat/threadScrollbar.less', 'mind-map/model.ts', 'mind-map/sheetOptions.ts',
-  'mind-map/thumbnail.ts'];
+const files = ['LICENSE', 'chat/mindMapLimits.ts', 'chat/threadScrollbar.less', 'mind-map/model.ts',
+  'mind-map/sheetOptions.ts', 'mind-map/thumbnail.ts'];
 const vendor = new URL('../vendor/shared/', import.meta.url);
 const manifest = new URL('../vendor/source-lock.json', import.meta.url);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');

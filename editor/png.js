@@ -21,6 +21,7 @@ function imageFrame(ctx) {
 function imageSource(ctx, frame, size) {
   const workspace = document.querySelector('.workspace').cloneNode(false);
   workspace.append(el('canvas').cloneNode(true), el('watermark').cloneNode(true));
+  embedOriginals(ctx, workspace, size.width / frame.width);
   workspace.style.width = frame.width + 'px';
   workspace.style.height = frame.height + 'px';
   workspace.querySelectorAll('.selected').forEach(node => node.classList.remove('selected'));
@@ -43,7 +44,22 @@ function imageSource(ctx, frame, size) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
 }
 
-// Serialize the fitted diagram only. All fonts are local and all thumbnails are embedded by the host.
+// A standalone SVG cannot resolve another document's blob URLs. Rasterize at export resolution only.
+function embedOriginals(ctx, workspace, scale) {
+  const originals = ctx.map.nodes.querySelectorAll('.me-tpc > img');
+  const copies = workspace.querySelectorAll('.me-tpc > img');
+  originals.forEach((image, index) => {
+    if (!image.src.startsWith('blob:') || !image.naturalWidth) return;
+    const canvas = element('canvas');
+    const ratio = Math.min(1, scale * image.width / image.naturalWidth, scale * image.height / image.naturalHeight);
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    copies[index].src = canvas.toDataURL('image/png');
+  });
+}
+
+// Serialize the fitted diagram only, using local fonts and embedded pictures.
 export async function diagramPng(ctx) {
   const frame = imageFrame(ctx);
   const zoom = Math.min(2, maxSide / frame.width, maxSide / frame.height,

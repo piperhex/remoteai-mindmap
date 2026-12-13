@@ -1,11 +1,12 @@
 {
   "repository": "https://github.com/piperhex/remoteai-shared.git",
-  "revision": "ae7be6a3dfde94ccaeaf1b782ac240d08ea0adc7",
+  "revision": "08da937974b07d46e7c3459a922593aa0bf9efc2",
   "files": {
     "LICENSE": "84a63ace819715986d7c254172c3030f5d94ecaefebab778a84c2843e0068b87",
+    "chat/mindMapLimits.ts": "517a960470f72855cf2877f4b12897604db3e3d60f616f28fc9f4eae901be84c",
     "chat/threadScrollbar.less": "9c76a09ebb879bdfaeb47eaff2780947dcecdfba491d3215d248469327fb62e7",
-    "mind-map/model.ts": "66b500d62bd772cf0c595f6b2651bd4f9c0ad151f7a28da5a54f9a1b01375310",
-    "mind-map/sheetOptions.ts": "1d8819759b62f0b8dc75496969ce73ea5149d0cea1f6b7b416f72950a765c1b3",
+    "mind-map/model.ts": "af074c1cd86ec4b1508b9121ef36104be5d543180e4dbb65cf0a21f9f0ca68ca",
+    "mind-map/sheetOptions.ts": "b8a4c6b7a26ab133caaad223368f87feda1b02a044f5716cff1cd52843476545",
     "mind-map/thumbnail.ts": "a871aecc5dfb22c026c05c1e94e76b4decfea162a68cfcf69d890103578b5da1"
   }
 }

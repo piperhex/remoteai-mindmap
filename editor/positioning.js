@@ -1,5 +1,6 @@
 import { button, el } from './ui';
 import { moveInto } from './treeActions';
+import { topicTapTarget } from '../src/utils/index';
 
 const width = value => Math.max(40, Math.min(1200, Math.round(value)));
 
@@ -87,9 +88,13 @@ export function bindPositioning(ctx) {
       if (hit) moveInto(ctx, [drag.key], hit.nodeObj.id);
       else ctx.setMarks(drag.position, [drag.key]);
     }
-    else if (previousTap?.key === drag.key && Date.now() - previousTap.time < 300) ctx.run('edit');
-    previousTap = drag.position ? undefined : { key: drag.key, time: Date.now() };
+    const hit = topicTapTarget(drag.start.target, event);
+    if (!drag.position && previousTap?.hit === hit && Date.now() - previousTap.time < 300) {
+      if (hit instanceof HTMLImageElement) ctx.viewImage(hit);
+      else ctx.run('edit');
+      previousTap = undefined;
+    } else previousTap = drag.position ? undefined : { hit, time: Date.now() };
     reset();
   });
-  canvas.addEventListener('pointercancel', reset);
+  canvas.addEventListener('pointercancel', () => { previousTap = undefined; reset(); });
 }

@@ -4,6 +4,7 @@ import { nodes, sheetName } from './workbook';
 import { drawSheets, showSheets, showTemplates } from './sheets';
 import { copyTopics, pasteText } from './treeActions';
 import { styleChoices } from './quickStyle';
+import { imageCommands } from './attachments';
 
 const shortcuts = {
   add: 'Tab', addSibling: 'Enter', before: 'Shift+Enter', parent: 'Ctrl+Enter', edit: 'F2',
@@ -60,6 +61,7 @@ export function moreMenu(ctx, anchor) {
   const hasLink = data.link || data.target;
   const canDelete = ctx.map.currentNodes.some(item => item.nodeObj.parent);
   menu(ctx, anchor, ['add', branch && 'addSibling', 'edit', { action: 'insert', icon: 'plus', children: inserts(ctx) },
+    ...imageCommands(ctx, node),
     { action: 'inspector', icon: 'inspector', click: () => ctx.showPanel('style') },
     { action: 'quickStyle', icon: 'edit', children: styleChoices(ctx).map(plain) },
     '-', 'note', 'task',

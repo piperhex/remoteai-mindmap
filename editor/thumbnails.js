@@ -21,13 +21,22 @@ export function decorateTopic(node) {
 export function createThumbnails(post) {
   const cache = new Map();
   const targets = new Map();
+  const covers = new WeakMap();
   let available = new Set();
+  let fetchMissing = false;
+  let refresh;
   let loading;
+
+  function discard(hash) {
+    const source = cache.get(hash);
+    if (source?.startsWith('blob:')) URL.revokeObjectURL(source);
+    cache.delete(hash);
+  }
 
   function requestNext() {
     if (loading) return;
     for (const [hash, target] of targets) {
-      if (!available.has(hash) || cache.has(hash)) continue;
+      if (cache.has(hash) || (!available.has(hash) && !fetchMissing)) continue;
       loading = hash;
       post({ type: 'preview', hash, id: target.id, name: target.name });
       break;
@@ -35,6 +44,7 @@ export function createThumbnails(post) {
   }
 
   function bind(image, id, file) {
+    covers.set(image, file);
     const url = cache.get(file.hash) || placeholder;
     if (image.getAttribute('src') !== url) image.src = url;
     let target = targets.get(file.hash);
@@ -46,12 +56,17 @@ export function createThumbnails(post) {
   }
 
   return {
-    reset(have) {
-      available = new Set(have);
+    reset(state) {
+      const next = new Set(state.have);
+      for (const [hash, source] of cache) {
+        if (available.has(hash) !== next.has(hash) || (!source && refresh !== state.imageRefresh)) discard(hash);
+      }
+      available = next;
+      fetchMissing = state.imagePreview;
+      refresh = state.imageRefresh;
       targets.clear();
-      for (const hash of cache.keys()) if (!available.has(hash)) cache.delete(hash);
     },
-    bind,
+    cover: image => covers.get(image),
     bindTopics(nodes) {
       for (const image of nodes.querySelectorAll('.me-tpc > img')) {
         const node = image.parentElement.nodeObj;
@@ -61,14 +76,17 @@ export function createThumbnails(post) {
         image.draggable = false;
         bind(image, node.id, cover);
       }
+      for (const hash of cache.keys()) if (!targets.has(hash)) discard(hash);
       requestNext();
     },
     receive({ hash, url }) {
       if (hash !== loading) return;
       loading = undefined;
-      if (available.has(hash)) {
-        cache.set(hash, url);
-        if (url) for (const image of targets.get(hash)?.images || []) image.src = url;
+      if (targets.has(hash) && (available.has(hash) || fetchMissing)) {
+        // Browser-local originals cross the frame as blobs, never as external URLs or document data.
+        const source = url instanceof Blob ? URL.createObjectURL(url) : url;
+        cache.set(hash, source);
+        if (source) for (const image of targets.get(hash).images) image.src = source;
       }
       requestNext();
     },

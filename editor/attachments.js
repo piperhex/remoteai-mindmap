@@ -11,14 +11,34 @@ function removeFile(ctx, key, file) {
     }) });
 }
 
+function openImage(ctx, id, file) {
+  ctx.hideTopicToolbar();
+  ctx.post({ type: ctx.state.imagePreview ? 'viewImage' : 'open', id, hash: file.hash, name: file.name });
+}
+
+export function imageCommands(ctx, node) {
+  const photos = node.files?.filter(previewMime);
+  if (!photos?.length) return [];
+  function action(name, icon, select) {
+    const item = { action: name, icon };
+    if (photos.length === 1) return { ...item, click: () => select(photos[0]) };
+    return { ...item, children: photos.map(file => ({ ...item, caption: file.name, click: () => select(file) })) };
+  }
+  return [
+    action(ctx.labels.viewImage ? 'viewImage' : 'photo', 'photo', file => openImage(ctx, node.id, file)),
+    action(ctx.labels.removeImage ? 'removeImage' : 'removeFile', 'remove', file => removeFile(ctx, node.id, file)),
+  ];
+}
+
 export function showFiles(ctx) {
   if (!ctx.map.nodeData) return;
   const { state, t, thumbnails } = ctx;
   const node = ctx.topic().nodeObj;
   const footer = document.querySelector('footer');
-  thumbnails.reset(state.have);
+  thumbnails.reset(state);
   footer.replaceChildren();
   for (const file of node.files || []) {
+    if (previewMime(file)) continue;
     const item = element('div', 'file');
     const info = element('span', '', file.name);
     const devices = state.replicas[file.hash] || [];
@@ -28,12 +48,6 @@ export function showFiles(ctx) {
     info.append(element('small', '', status.filter(Boolean).join(' · ')));
     const open = button(ctx, 'attach', { caption: file.name, icon: false, disabled: !have,
       click: () => ctx.post({ type: 'open', hash: file.hash, id: node.id, name: file.name }) });
-    if (have && previewMime(file)) {
-      const image = element('img');
-      image.alt = '';
-      thumbnails.bind(image, node.id, file);
-      open.append(image);
-    }
     open.append(info);
     item.append(open, button(ctx, 'removeFile', { icon: 'close', click: () => removeFile(ctx, node.id, file) }));
     footer.append(item);
@@ -110,6 +124,10 @@ function receiveDrop(ctx, transfer, target) {
 
 export function attachmentActions(ctx) {
   ctx.thumbnails = createThumbnails(ctx.post);
+  ctx.viewImage = image => {
+    const file = ctx.thumbnails.cover(image);
+    if (file && image.isConnected) openImage(ctx, image.parentElement.nodeObj.id, file);
+  };
   ctx.pasteFile = (transfer, target) => receiveDrop(ctx, transfer, target);
   el('canvas').addEventListener('dragover', event => {
     if (event.dataTransfer?.types.includes('Files')) event.preventDefault();

@@ -140,6 +140,15 @@ export const isTopic = (target?: HTMLElement): target is Topic => {
   return target ? target.classList.contains('me-tpc') : false
 }
 
+// Topic children ignore pointer events so the entire card remains draggable.
+export function topicTapTarget(topic: Topic, event: MouseEvent) {
+  const image = topic.image
+  if (!image) return topic
+  const rect = image.getBoundingClientRect()
+  return event.clientX >= rect.left && event.clientX <= rect.right &&
+    event.clientY >= rect.top && event.clientY <= rect.bottom ? image : topic
+}
+
 export const unionTopics = (nodes: Topic[]) => {
   const selected = new Set(nodes.map(node => node.nodeObj))
   return nodes

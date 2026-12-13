@@ -228,6 +228,7 @@ class Editor {
       map.bus.addListener(event, () => { this.fitted = false; this.hideTopicToolbar(); });
     }
     map.bus.addListener('operation', op => this.operation(op));
+    map.bus.addListener('previewImage', image => this.viewImage(image));
     map.bus.addListener('dropOnCanvas', (event, topics) => dropTopics(this, event, topics));
     for (const name of ['selectNodes', 'selectNewNode', 'unselectNodes', 'selectArrow', 'selectSummary',
       'unselectArrow', 'unselectSummary']) {
