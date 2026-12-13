@@ -99,6 +99,17 @@ header {
 }
 #back { width: var(--control); }
 .heading { flex: 1; min-width: 0; }
+.heading h1:not(#library-title) { display: flex; align-items: baseline; }
+#map-name, #sheet-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#map-name { max-width: 54%; font-size: 1rem; font-weight: 400; color: var(--muted); }
+#map-name:not(:empty) + #sheet-name::before {
+  content: '/'; margin: 0 .45em; color: var(--muted); font-weight: 400;
+}
+@container (max-width: 58rem) {
+  /* The active sheet stays visible in the bottom tab bar. */
+  #map-name { max-width: 100%; font: inherit; color: inherit; }
+  #map-name:not(:empty) + #sheet-name { display: none; }
+}
 h1 { margin: 0; font-size: 1.18rem; font-weight: 650; cursor: pointer; }
 h1, #status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #status { display: block; color: var(--muted); font-size: .85rem; }

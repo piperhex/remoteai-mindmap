@@ -37,6 +37,11 @@ export function closeMenu() {
   menu.replaceChildren();
 }
 
+function restoreFocus(ctx) {
+  if (ctx.restoreFocus) ctx.restoreFocus();
+  else ctx.map.container.focus({ preventScroll: true });
+}
+
 export function menu(ctx, anchor, rows) {
   const popup = el('menu');
   const bounds = anchor?.getBoundingClientRect?.();
@@ -131,7 +136,7 @@ export function modal(ctx, options) {
   form.append(head, content, error, actions);
   dialog.replaceChildren(form);
   dialog.onclose = () => {
-    if (!dialog.open) ctx.map.container.focus({ preventScroll: true });
+    if (!dialog.open) restoreFocus(ctx);
   };
   if (!dialog.open) dialog.showModal();
   focusInput(form);
@@ -173,7 +178,7 @@ export function bindShell(ctx) {
     event.preventDefault();
     if (event.key === 'Escape' || event.key === 'Tab') {
       closeMenu();
-      ctx.map.container.focus();
+      restoreFocus(ctx);
       return;
     }
     const items = Array.from(popup.querySelectorAll('button:enabled'));

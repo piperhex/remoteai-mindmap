@@ -2,7 +2,7 @@ import MindElixir from '../src/index';
 import { copy, emptySheet, indexSheet, readTopic, Workbook } from './workbook';
 import { bindShell, button, closeMenu, el, message } from './ui';
 import { bindSheets } from './sheets';
-import { bindToolbar, drawStatus, drawToolbar, updateZoom } from './toolbar';
+import { bindToolbar, confirmLeave, drawStatus, drawToolbar, updateZoom } from './toolbar';
 import { bindInspector, drawPanel } from './inspector';
 import { dropTopics, treeActions } from './treeActions';
 import { annotations } from './annotations';
@@ -16,6 +16,7 @@ import { fileActions } from './exchange';
 import { mediaActions } from './media';
 import { addSummaryChild, summaryHandles } from './summaryTopics';
 import { keepView, restoreView } from './sheetView';
+import { Library } from './library';
 import './editor.css';
 import './panels.css';
 import './diagram.css';
@@ -253,6 +254,7 @@ class Editor {
   }
 
   render(data) {
+    if (data?.type === 'confirmLeave') return confirmLeave(this);
     if (data?.type === 'audio') return this.voiceState?.(data.state);
     if (data?.type === 'xmind') return this.importFile(data.data);
     if (data?.type === 'hint') {
@@ -294,7 +296,21 @@ class Editor {
   }
 }
 
-const editor = new Editor();
-window.renderMindMap = data => editor.render(data);
-window.addEventListener('message', event => { if (event.source === parent) editor.render(event.data); });
+// The host mounts a fresh document on each transition to isolate undo history and image requests.
+let page;
+function render(data) {
+  if (!page) {
+    if (data?.type === 'library') page = new Library(post);
+    else if (data?.type === 'render') page = new Editor();
+    else return;
+  }
+  if (data?.type !== 'hardwareBack') return page.render(data);
+  if (el('modal').open) return el('modal').close();
+  if (!el('menu').hidden) return closeMenu();
+  if (page.stageKey) return page.stageKey(new KeyboardEvent('keydown', { key: 'Escape' }));
+  if (document.body.classList.contains('zen')) return page.run('zen');
+  el('back').click();
+}
+window.renderMindMap = render;
+window.addEventListener('message', event => { if (event.source === parent) render(event.data); });
 post({ type: 'ready' });

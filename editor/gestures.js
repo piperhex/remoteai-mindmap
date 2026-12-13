@@ -105,9 +105,16 @@ export function quickAdd(ctx) {
   map.nodes.querySelectorAll('.quick-add, .resize-topic').forEach(button => button.remove());
   if (map.currentNodes.length !== 1 || ctx.pending || el('input-box')) return;
   const topic = map.currentNode;
-  const plus = button(ctx, 'add', { className: 'quick-add', icon: 'plus' });
-  plus.onpointerdown = e => e.stopPropagation();
-  topic.append(plus);
+  const actions = topic.nodeObj.parent ? ['add', 'addSibling'] : ['add'];
+  for (const action of actions) {
+    const plus = button(ctx, action, { className: 'quick-add', icon: 'plus' });
+    // Stop topic dragging, but let WebKit synthesize a click from touch or pen input.
+    plus.onpointerdown = event => {
+      event.stopPropagation();
+      if (event.pointerType === 'mouse') event.preventDefault();
+    };
+    topic.append(plus);
+  }
   widthHandles(ctx, topic);
 }
 
@@ -149,7 +156,10 @@ export function bindGestures(ctx) {
     const topic = event.target.closest('.me-tpc');
     if (topic && !event.detail && !ctx.map.currentNodes.includes(topic)) ctx.map.selectNode(topic);
   });
-  el('canvas').addEventListener('focusout', () => queueMicrotask(() => quickAdd(ctx)));
+  // The inline editor removes itself on blur, before focusout can reach the canvas.
+  el('canvas').addEventListener('blur', event => {
+    if (event.target.id === 'input-box') requestAnimationFrame(() => quickAdd(ctx));
+  }, true);
   bindPositioning(ctx);
 }
 

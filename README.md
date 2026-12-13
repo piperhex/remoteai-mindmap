@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.2.0/remoteai-mind-elixir-6.2.0.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.3.0/remoteai-mind-elixir-6.3.0.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -28,7 +28,14 @@ import { mindMapHTML } from '@remoteai/mind-elixir/document.js';
 const source = { html: mindMapHTML };
 ```
 
-## Editing a workbook
+## Files and sheets
+
+The library shows a preview of each independent workbook. Create a file with the first card, or select
+an existing file to open it. Use the options button, right-click or long-press to rename, duplicate or
+delete a file. Back returns to the library. Switching sheets stays within the current file.
+
+Select a branch and use the plus below it to add the next sibling. The outer plus adds a child.
+In an organization chart, the child is below and the next sibling is on the right.
 
 The plus button next to the sheet tabs creates a blank sheet, a logic chart, a two-sided map or an
 organization chart. It also imports indented outlines and unencrypted Xmind workbooks with JSON content.
@@ -53,6 +60,12 @@ predecessor. Moving a deadline later can shift dependent tasks. Use the Gantt vi
 and duration handles, or adjust them with the arrow keys.
 
 ## Host integration
+
+To display the library, respond to `ready` with a `library` message from the shared `librarySession`.
+Give each opened file a fresh editor instance and set `state.library` to receive a local preview
+with the `back` message. If a final text edit could not be saved before navigation, the host can send
+`confirmLeave`. The editor sets `discard: true` on `back` only after the user explicitly confirms leaving.
+The ordinary single-workbook entry remains compatible with older hosts.
 
 The editor posts `ready` when the runtime starts. Respond with `render` containing the host labels, appearance,
 sync state and either the original `tree` or a `book` with `sheets` and a separate `active` root ID.

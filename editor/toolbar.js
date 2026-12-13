@@ -1,10 +1,11 @@
-import { el, label, button, element, menu, contextMenu, modal } from './ui';
+import { el, label, button, element, menu, contextMenu, message, modal } from './ui';
 import { icon } from './icons';
 import { nodes, sheetName } from './workbook';
 import { drawSheets, showSheets, showTemplates } from './sheets';
 import { copyTopics, pasteText } from './treeActions';
 import { styleChoices } from './quickStyle';
 import { imageCommands } from './attachments';
+import { diagramCover } from './png';
 
 const shortcuts = {
   add: 'Tab', addSibling: 'Enter', before: 'Shift+Enter', parent: 'Ctrl+Enter', edit: 'F2',
@@ -102,8 +103,11 @@ export function drawStatus(ctx) {
   if (status.className && state.status !== ctx.errorShown) ctx.showError(state.status);
   ctx.errorShown = state.status;
   document.querySelector('.conflict').hidden = !state.conflict;
-  document.querySelector('.conflict span').textContent = t('conflict');
-  for (const key of ['keep', 'accept']) el(key).textContent = t(key);
+  document.querySelector('.conflict span').textContent = t(state.deletedConflict ? 'deleteConflict' : 'conflict');
+  el('keep').textContent = t('keep');
+  el('accept').textContent = t(state.deletedConflict ? 'acceptDeletion' : 'accept');
+  el('map-name').textContent = state.fileName || '';
+  el('map-name').title = state.fileName || '';
   if (el('sync')) {
     el('sync').hidden = !ctx.cloud;
     el('sync').disabled = state.status === 'syncing' || state.conflict;
@@ -112,7 +116,7 @@ export function drawStatus(ctx) {
 
 export function drawToolbar(ctx) {
   const { t } = ctx;
-  label(el('back'), t('back')).replaceChildren(icon('back'));
+  label(el('back'), t(ctx.state.library ? 'backToFiles' : 'back')).replaceChildren(icon('back'));
   function fill(host, list) {
     el(host).replaceChildren(...list.map(item => {
       const { action, ...options } = typeof item === 'string' ? { action: item } : item;
@@ -142,7 +146,7 @@ export function updateZoom(ctx) {
 export function refreshTools(ctx) {
   const { map, book, t } = ctx;
   if (!el('undo') || !map?.nodeData) return;
-  document.querySelector('h1').textContent = sheetName(book.sheet, t);
+  el('sheet-name').textContent = sheetName(book.sheet, t);
   document.querySelector('h1').title = t('sheets');
   const other = !!(map.currentArrow || map.currentSummary);
   const branch = map.currentNodes.some(item => item.nodeObj.parent);
@@ -202,15 +206,31 @@ function clipboard(ctx, event) {
   event.preventDefault();
 }
 
+export function confirmLeave(ctx) {
+  ctx.leaving = false;
+  message(ctx);
+  modal(ctx, { key: 'saveFirst', description: ctx.t('saveError'), danger: true, confirm: 'leave',
+    submit: () => ctx.post({ type: 'back', discard: true }) });
+}
+
+async function backToFiles(ctx) {
+  if (!ctx.state.library) return ctx.post({ type: 'back' });
+  if (ctx.leaving) return;
+  ctx.leaving = true;
+  // A cover is optional. Returning must still work if this WebView cannot rasterize SVG.
+  const timeout = new Promise(resolve => setTimeout(resolve, 350));
+  const cover = await Promise.race([diagramCover(ctx).catch(() => undefined), timeout]);
+  ctx.post({ type: 'back', cover });
+}
+
 export function bindToolbar(ctx) {
   ctx.shortcuts = shortcuts;
   ctx.refreshTools = () => refreshTools(ctx);
   for (const type of ['keep', 'accept']) el(type).onclick = () => ctx.post({ type });
   el('back').onclick = () => {
     el('input-box')?.blur();
-    if (ctx.state.status !== 'saveError') return ctx.post({ type: 'back' });
-    modal(ctx, { key: 'saveError', description: ctx.t('saveFirst'), danger: true, confirm: 'leave',
-      submit: () => ctx.post({ type: 'back' }) });
+    if (ctx.state.status === 'saveError') return confirmLeave(ctx);
+    return backToFiles(ctx);
   };
   document.querySelector('h1').onclick = e => showSheets(ctx, e.currentTarget);
   contextMenu(el('canvas'), e => rightClick(ctx, e));
