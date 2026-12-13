@@ -15,7 +15,7 @@ function importOutline(ctx, key) {
   promptText(ctx, 'importOutline', '', {
     multi: true, description: ctx.t('outlineHint'), limit: 200000, confirm: 'import',
     submit: text => {
-      const roots = outlineTree(text);
+      const roots = outlineTree(text, ctx.state.nodeLimit);
       if (!roots?.length) return ctx.t('invalid');
       const root = roots.length === 1 ? roots[0] : { id: id(), topic: ctx.t('root'), children: roots };
       const sheet = emptySheet(root, 'right');

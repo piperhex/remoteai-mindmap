@@ -89,8 +89,9 @@ function receiveDrop(ctx, transfer, target) {
   if (!file || !ctx.ready || ctx.busy()) return false;
   const archive = /\.xmind$/i.test(file.name);
   if (!archive && !previewMime({ name: file.name, mime: file.type })) return false;
-  if (file.size > 16 * 1024 * 1024) {
-    ctx.showError('limit');
+  const archiveLimit = 16 * 1024 * 1024;
+  if (file.size > (archive ? archiveLimit : ctx.state.fileLimit ?? archiveLimit)) {
+    ctx.showError(archive ? 'importFailed' : 'limit');
     return true;
   }
   const topic = target.closest('.me-tpc') || ctx.topic();

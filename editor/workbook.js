@@ -130,9 +130,11 @@ export function readTopic(node) {
     ...([0, 1].includes(direction) && { direction }), ...(children?.length && { children: children.map(readTopic) }) };
 }
 
-export function outlineTree(text) {
+// Hosts predating configurable limits reserved space for sheet settings during import.
+export const legacyImportLimit = 3900;
+export function outlineTree(text, nodeLimit = legacyImportLimit) {
   const rows = text.replace(/\r/g, '').split('\n').filter(line => line.trim());
-  if (rows.length > 3900) return;
+  if (rows.length > nodeLimit) return;
   const stack = [], roots = [];
   for (const row of rows) {
     const indent = row.match(/^\s*/)[0].replace(/\t/g, '  ').length;

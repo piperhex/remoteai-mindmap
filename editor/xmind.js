@@ -1,5 +1,5 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { emptySheet, id, indexSheet, sheetName } from './workbook';
+import { emptySheet, id, indexSheet, legacyImportLimit, sheetName } from './workbook';
 import { palettes } from './palette';
 import { exportSettings, readSettings, restoreSettings } from './xmindSettings';
 import { addMarkers, readMarkers } from './progress';
@@ -14,10 +14,9 @@ const shapes = {
 const maxEntries = 5000;
 const maxContent = 4 * 1024 * 1024;
 const maxFile = 16 * 1024 * 1024;
-const maxTopics = 3900;
 const invalid = () => new Error('importFailed');
 
-function readContent(bytes) {
+function readContent(bytes, maxTopics) {
   if (bytes.length > maxFile) throw invalid();
   let entries = 0;
   const found = new Set();
@@ -107,7 +106,7 @@ function readGroups(topic, attached, context, depth) {
     const members = attached.slice(Number(match[1]), Number(match[2]) + 1).map(child => child.id);
     if (!members.length) return;
     context.references += members.length;
-    if (context.references > maxTopics * 4) throw invalid();
+    if (context.references > context.maxTopics * 4) throw invalid();
     const source = kind === 'summary' && summaries.get(group.topicId);
     const label = text(group.title || source?.title, 1024) || context.t(kind);
     const item = { kind, members, label, id: id() };
@@ -124,7 +123,7 @@ function readGroups(topic, attached, context, depth) {
 }
 
 function readTopic(source, context, depth = 0) {
-  if (!source || typeof source !== 'object' || depth > 60 || ++context.count > maxTopics) throw invalid();
+  if (!source || typeof source !== 'object' || depth > 60 || ++context.count > context.maxTopics) throw invalid();
   const node = { id: id(), topic: text(source.title) || context.t(depth ? 'topic' : 'root') };
   if (typeof source.id === 'string') context.ids.set(source.id, node.id);
   if (source.branch === 'folded') node.expanded = false;
@@ -149,14 +148,14 @@ function readSheet(source, context) {
     const from = context.ids.get(row.end1Id), to = context.ids.get(row.end2Id);
     if (!topics.has(from) || !topics.has(to) || from === to) continue;
     sheet.arrows.push({ id: id(), label: text(row.title, 1024) || context.t('relation'), from, to });
-    if (sheet.arrows.length > maxTopics) throw invalid();
+    if (sheet.arrows.length > context.maxTopics) throw invalid();
   }
   return sheet;
 }
 
-export function importXmind(bytes, t) {
-  const context = { t, count: 0, references: 0, ids: new Map(), targets: new Map() };
-  const input = readContent(bytes);
+export function importXmind(bytes, t, maxTopics = legacyImportLimit) {
+  const context = { t, maxTopics, count: 0, references: 0, ids: new Map(), targets: new Map() };
+  const input = readContent(bytes, maxTopics);
   const sheets = input.sheets.map(source => readSheet(source, context));
   for (const [item, target] of context.targets) {
     if (context.ids.has(target)) item.target = context.ids.get(target);

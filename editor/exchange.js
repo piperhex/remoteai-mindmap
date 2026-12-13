@@ -1,5 +1,5 @@
 import { button, el, element, message, modal } from './ui';
-import { nameFor, nodes, outlineText, sheetName, singleSheet } from './workbook';
+import { legacyImportLimit, nameFor, nodes, outlineText, sheetName, singleSheet } from './workbook';
 import { exportXmind, importXmind } from './xmind';
 import { diagramPng } from './png';
 
@@ -67,9 +67,9 @@ function exportDialog(ctx) {
 function importFile(ctx, data) {
   try {
     const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
-    const { sheets, active } = importXmind(bytes, ctx.t);
-    const all = [...ctx.book.sheets, ...sheets];
-    if (all.reduce((total, s) => total + nodes(s.root).length, 0) > 3900) throw new Error();
+    const current = ctx.book.sheets.reduce((total, sheet) => total + nodes(sheet.root).length, 0);
+    const remaining = (ctx.state.nodeLimit ?? legacyImportLimit) - current;
+    const { sheets, active } = importXmind(bytes, ctx.t, remaining);
     const content = element('ol', 'import-list');
     for (const sheet of sheets) content.append(element('li', '', sheetName(sheet, ctx.t)));
     const title = ctx.t('importSheets', { count: sheets.length });

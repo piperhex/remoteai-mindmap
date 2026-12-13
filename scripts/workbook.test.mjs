@@ -100,6 +100,16 @@ test('the outline importer preserves hierarchy, plain text and non-Latin names a
   assert.equal(outlineTree('line\n'.repeat(4100)), undefined);
 });
 
+test('host limits allow larger outlines and bound total imported topics across sheets', () => {
+  const text = 'Topic\n'.repeat(4001);
+  assert.equal(outlineTree(text), undefined);
+  assert.equal(outlineTree(text, 4100).length, 4001);
+  const sheets = [emptySheet({ id: 'one', topic: 'A' }), emptySheet({ id: 'two', topic: 'B' })];
+  const archive = exportXmind({ sheets, index: 0 }, t);
+  assert.throws(() => importXmind(archive, t, 1));
+  assert.equal(importXmind(archive, t, 2).sheets.length, 2);
+});
+
 test('modern Xmind archives preserve sheets, direction, summaries, links, notes and relationships', () => {
   const original = logic();
   const sheets = [newSheet('both', t), original, newSheet('left', t), newSheet('down', t)];

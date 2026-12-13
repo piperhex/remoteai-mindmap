@@ -235,7 +235,7 @@ export function paste(ctx, source, asSibling = false) {
 }
 
 export function pasteText(ctx, text) {
-  const children = outlineTree(text);
+  const children = outlineTree(text, ctx.state.nodeLimit);
   if (!children?.length) return ctx.t('invalid');
   paste(ctx, emptySheet({ topic: '', id: id(), children }));
 }

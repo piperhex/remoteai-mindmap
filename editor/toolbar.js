@@ -94,7 +94,8 @@ export function drawStatus(ctx) {
   const { t, state } = ctx;
   const status = el('status');
   status.textContent = state.conflict ? '' : t(state.status);
-  status.className = ['invalid', 'storage', 'limit', 'saveError', 'tooLarge'].includes(state.status) ? 'danger' : '';
+  const errors = ['invalid', 'storage', 'limit', 'attachmentLimit', 'saveError', 'tooLarge'];
+  status.className = errors.includes(state.status) ? 'danger' : '';
   status.title = status.textContent;
   if (status.className && state.status !== ctx.errorShown) ctx.showError(state.status);
   ctx.errorShown = state.status;
