@@ -1,5 +1,5 @@
 import { button, el, message, closeMenu } from './ui';
-import { bindPositioning, widthHandles } from './positioning';
+import { widthHandles } from './positioning';
 import { bindTopicToolbar } from './topicToolbar';
 
 function focusNeighbor(ctx, direction) {
@@ -160,7 +160,6 @@ export function bindGestures(ctx) {
   el('canvas').addEventListener('blur', event => {
     if (event.target.id === 'input-box') requestAnimationFrame(() => quickAdd(ctx));
   }, true);
-  bindPositioning(ctx);
 }
 
 function bindSpace(ctx) {

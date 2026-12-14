@@ -163,7 +163,7 @@ export default function (mind: MindElixir) {
     return true
   }
 
-  const handleSingleClick = (e: PointerEvent) => {
+  const handleSingleClick = (e: MouseEvent & { pointerType?: string }) => {
     // Only handle primary button clicks
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (mind.helper1?.moved) {
@@ -227,19 +227,20 @@ export default function (mind: MindElixir) {
       return
     }
     if (selected) return
-    if (!rootPan) return mind.selectNode(target)
-    // Starting a recenter animation here would move the root away from the pointer.
+    if (!rootPan && !mind.createTopicDrag) return mind.selectNode(target)
+    // Starting a recenter animation here would move the grabbed topic away from the pointer.
     mind.clearSelection()
     mind.selection?.select(target)
   }
 
   const startTopicDrag = (target: Topic, e: PointerEvent) => {
     const start = (event: PointerEvent) => {
-      if (!handleNodeDragStart(mind, nodeDragState, event, event.pointerType === 'touch')) return
+      const longPress = event.pointerType === 'touch' && !mind.createTopicDrag
+      if (!handleNodeDragStart(mind, nodeDragState, event, longPress)) return
       mind.ptState = State.Drag
       target.setPointerCapture(event.pointerId)
     }
-    if (e.pointerType !== 'touch') return start(e)
+    if (e.pointerType !== 'touch' || mind.createTopicDrag) return start(e)
     mind.ptState = State.DragWait
     longPressHelper.start(e, start)
   }
@@ -282,7 +283,8 @@ export default function (mind: MindElixir) {
 
     const isTopicEl = isTopic(target)
     const rootPan = isTopicEl && !target.nodeObj.parent && e.button === 0
-    const isDraggableTopic = mind.editable && isTopicEl && !!target.nodeObj.parent && primaryClick
+    const directDrag = primaryClick || (mind.createTopicDrag && e.button === 0)
+    const isDraggableTopic = mind.editable && isTopicEl && !!target.nodeObj.parent && directDrag
     if (!isDraggableTopic) {
       panHelper.handlePointerDown(e, rootPan)
       if (panHelper.mousedown) {
@@ -440,6 +442,11 @@ export default function (mind: MindElixir) {
   }
 
   const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && nodeDragState.isDragging) {
+      e.preventDefault()
+      handleInterrupt()
+      return
+    }
     if (e.code === 'Space') {
       mind.spacePressed = true
       mind.container.classList.add('space-pressed')
@@ -458,6 +465,10 @@ export default function (mind: MindElixir) {
     { dom: container, evt: 'pointermove', func: handlePointerMove },
     { dom: container, evt: 'pointerup', func: handlePointerUp },
     { dom: container, evt: 'pointercancel', func: handleInterrupt },
+    { dom: container, evt: 'lostpointercapture', func: (e: PointerEvent) => {
+      if (e.pointerId === nodeDragState.pointerId) handleInterrupt()
+    } },
+    { dom: window, evt: 'blur', func: handleInterrupt },
     { dom: container, evt: 'click', func: handleSingleClick },
     { dom: container, evt: 'contextmenu', func: handleContextMenu },
     { dom: container, evt: 'wheel', func: typeof mind.handleWheel === 'function' ? mind.handleWheel : handleWheel },

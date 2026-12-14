@@ -8,7 +8,7 @@
   position: relative; text-align: center; max-width: 28em; overflow-wrap: anywhere;
   color: var(--color); line-height: 1.45; font-weight: 480; padding: .4em .7em;
 }
-#canvas .me-tpc > .text { max-width: 100%; vertical-align: middle; }
+#canvas :is(.me-tpc,.branch-ghost) > .text { max-width: 100%; vertical-align: middle; }
 #canvas .me-root .me-tpc {
   padding: .62em 1.22em; font-size: 1.46rem; font-weight: 700;
   border: none; color: var(--root-color); box-shadow: var(--shadow); cursor: grab;
@@ -68,12 +68,12 @@
 #canvas .me-parent:has(.quick-add) > .me-epd { opacity: 1; top: -10px; }
 #canvas .me-parent:has(.quick-add) > .me-epd.minus { opacity: .65; }
 #canvas .me-tpc:has(> img) { padding: .4rem .4rem .55rem; }
-#canvas .me-tpc > img {
+#canvas :is(.me-tpc,.branch-ghost) > img {
   max-width: 100%; margin: 0 auto .4rem; background: var(--canvas);
   border: 1px solid var(--line); border-radius: .45rem;
 }
-#canvas .me-tpc .tags { font-size: .83rem; }
-#canvas .me-tpc .tags span { background: var(--hover); color: var(--ink); }
+#canvas :is(.me-tpc,.branch-ghost) .tags { font-size: .83rem; }
+#canvas :is(.me-tpc,.branch-ghost) .tags span { background: var(--hover); color: var(--ink); }
 #canvas .order { opacity: .78; }
 #canvas .topic-note, #canvas .callout, #canvas .equation, #canvas .sticker {
   display: block; max-width: 22em; font-size: .9rem; margin: .35em auto 0; font-weight: normal;
@@ -84,6 +84,26 @@
 #canvas .illustration { display: block; width: 8rem; max-width: 100%; margin: 0 auto .38em; border-radius: .35em; }
 #canvas .sticker { font-size: 2.1rem; margin: 0 auto .24rem; }
 #canvas .me-main > .me-wrapper.floating { position: absolute; margin: 0; cursor: move; }
+.logic #canvas .me-main > .me-wrapper.floating > .me-parent > .me-tpc {
+  background-color: var(--accent); color: var(--on-accent);
+}
+#canvas .drag-origin { opacity: .3; }
+#canvas .drag-origin :is(.quick-add, .resize-topic, .me-epd) { visibility: hidden; }
+#canvas .drag-origin .me-tpc { cursor: grabbing; }
+#canvas .branch-ghost {
+  position: absolute; top: 0; left: 0; z-index: 30; opacity: .72; white-space: pre-wrap;
+  text-align: center; overflow-wrap: anywhere; background: var(--main-bgcolor);
+  color: var(--main-color); border-radius: .42em; padding: .4em .7em; box-shadow: var(--shadow);
+}
+#canvas .branch-ghost, #canvas .branch-ghost * { pointer-events: none; }
+#canvas .branch-ghost > .text { display: inline-block; }
+#canvas .branch-ghost > img { display: block; object-fit: cover; }
+#canvas .branch-drop { color: var(--selected); pointer-events: none; }
+#canvas .me-tpc.drop-parent { outline: 3px solid var(--selected); outline-offset: 2px; }
+#canvas .drop-parent::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-color: var(--selected); opacity: .22;
+}
 #canvas .me-main > .me-wrapper.summary-child { position: absolute; margin: 0; }
 #canvas .me-main > .me-wrapper:is(.floating,.summary-child) { width: max-content; max-width: none; }
 #canvas .range-handle {

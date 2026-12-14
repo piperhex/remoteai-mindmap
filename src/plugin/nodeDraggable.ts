@@ -1,5 +1,12 @@
 import type MindElixir from '../index'
 import type { Topic } from '../types/dom'
+import { unionTopics } from '../utils'
+
+export interface TopicDrag {
+  move: (event: PointerEvent) => void
+  /** An interrupted gesture has no release event and must not commit. */
+  finish: (event?: PointerEvent) => void
+}
 
 export type InsertType = 'before' | 'after' | 'in' | null
 
@@ -68,6 +75,8 @@ export class EdgeMoveController {
 
 export interface NodeDragState {
   isDragging: boolean
+  origin?: PointerEvent
+  custom?: TopicDrag
   insertType: InsertType
   meet: Topic | null
   ghost: HTMLElement
@@ -92,6 +101,7 @@ export function createNodeDragState(mind: MindElixir): NodeDragState {
 
 // Threshold to distinguish between click and drag (in pixels)
 const DRAG_THRESHOLD = 5
+const TOUCH_THRESHOLD = 9
 
 export function handleNodeDragStart(mind: MindElixir, state: NodeDragState, e: PointerEvent, immediate = false): boolean {
   // Don't start drag when space is pressed (map panning mode)
@@ -102,6 +112,8 @@ export function handleNodeDragStart(mind: MindElixir, state: NodeDragState, e: P
 
   // Prevent dragging root node
   if (!target.nodeObj.parent) return false
+  const topics = unionTopics(mind.currentNodes.filter(topic => topic.nodeObj.parent))
+  if (!topics.length) return false
 
   // Store initial position
   state.startX = e.clientX
@@ -109,7 +121,8 @@ export function handleNodeDragStart(mind: MindElixir, state: NodeDragState, e: P
   state.pointerId = e.pointerId
 
   // Prepare for potential drag
-  mind.dragged = mind.currentNodes
+  mind.dragged = topics
+  state.origin = e
 
   // If immediate mode (e.g., long press), show ghost immediately
   if (immediate) {
@@ -141,6 +154,11 @@ export function showDragGhost(mind: MindElixir, state: NodeDragState): void {
   }
 
   state.isDragging = true
+  mind.panHelper.clear()
+  if (mind.createTopicDrag && state.origin) {
+    state.custom = mind.createTopicDrag(state.origin, dragged)
+    return
+  }
 
   // Setup ghost element
   if (dragged.length > 1) {
@@ -153,9 +171,6 @@ export function showDragGhost(mind: MindElixir, state: NodeDragState): void {
   for (const node of dragged) {
     node.parentElement.parentElement.style.opacity = '0.5'
   }
-
-  // Clear map drag state
-  mind.panHelper.clear()
 }
 
 export function handleNodeDragMove(mind: MindElixir, state: NodeDragState, e: PointerEvent): void {
@@ -167,15 +182,14 @@ export function handleNodeDragMove(mind: MindElixir, state: NodeDragState, e: Po
   const distance = Math.sqrt(dx * dx + dy * dy)
 
   // Start actual dragging if threshold exceeded (only for non-immediate mode)
-  if (!state.isDragging && distance > DRAG_THRESHOLD) {
+  const thresholdPx = e.pointerType === 'touch' ? TOUCH_THRESHOLD : DRAG_THRESHOLD
+  if (!state.isDragging && distance > thresholdPx) {
     showDragGhost(mind, state)
   }
 
   if (!state.isDragging) return
 
   const rect = mind.container.getBoundingClientRect()
-  // Update ghost position using transform for smooth movement
-  updateGhostPosition(state.ghost, e.clientX - rect.x, e.clientY - rect.y)
 
   // Border detection for auto-scrolling
   if (e.clientX < rect.x + 50) {
@@ -189,6 +203,9 @@ export function handleNodeDragMove(mind: MindElixir, state: NodeDragState, e: Po
   } else {
     state.edgeMoveController.stop()
   }
+
+  if (state.custom) return state.custom.move(e)
+  updateGhostPosition(state.ghost, e.clientX - rect.x, e.clientY - rect.y)
 
   // Clear previous preview
   clearPreview(state.meet)
@@ -267,6 +284,8 @@ export function handleNodeDragEnd(mind: MindElixir, state: NodeDragState, e: Poi
   if (!dragged || state.pointerId !== e.pointerId) return
 
   state.edgeMoveController.stop()
+  state.origin = undefined
+  if (state.custom || !state.isDragging) return finishTopicDrag(mind, state, e)
 
   // Restore opacity
   for (const node of dragged) {
@@ -300,11 +319,22 @@ export function handleNodeDragEnd(mind: MindElixir, state: NodeDragState, e: Poi
   if (droppedOutside) mind.bus.fire('dropOnCanvas', e, dragged.map(topic => topic.nodeObj))
 }
 
+function finishTopicDrag(mind: MindElixir, state: NodeDragState, event?: PointerEvent) {
+  const drag = state.custom
+  state.custom = undefined
+  state.isDragging = false
+  state.pointerId = null
+  mind.dragged = null
+  drag?.finish(event)
+}
+
 export function handleNodeDragCancel(mind: MindElixir, state: NodeDragState): void {
   const { dragged } = mind
   if (!dragged) return
 
   state.edgeMoveController.stop()
+  state.origin = undefined
+  if (state.custom || !state.isDragging) return finishTopicDrag(mind, state)
 
   // Restore opacity
   for (const node of dragged) {

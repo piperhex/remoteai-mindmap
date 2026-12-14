@@ -12,7 +12,7 @@ function rect(root, element) {
   return { x, y, w: element.offsetWidth, h: element.offsetHeight };
 }
 
-function pathBetween(parent, child, route) {
+export function pathBetween(parent, child, route) {
   const { direction } = child;
   const down = direction === 'down', left = direction === 'left';
   const x = down ? parent.y + parent.h : parent.x + (left ? 0 : parent.w);
@@ -77,6 +77,7 @@ function drawLines(ctx, geometry, byId) {
     const route = style.route || (direction === 'down' || box.underline ? 'step' : 'curve');
     const d = pathBetween(box.source || geometry.get(parent), box, route);
     const path = createPath(d, color, String(style.thickness ?? 2));
+    box.line = path;
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-dasharray', dash[style.stroke] || 'none');
     if (style.end && style.end !== 'none') {
@@ -129,7 +130,8 @@ function measurements(map, visible, sources) {
     const left = !!topic.closest('.lhs');
     const direction = map.direction === 3 ? 'down' : left ? 'left' : 'right';
     if (topic.closest('.summary-child[hidden]')) continue;
-    boxes.set(node.id, { node, direction, free: wrapper.classList.contains('floating'), source: sources.get(node.id),
+    boxes.set(node.id, { node, topic, direction, free: wrapper.classList.contains('floating'),
+      source: sources.get(node.id),
       ...rect(map.nodes, topic), bounds: rect(map.nodes, wrapper) });
   }
   return boxes;
@@ -145,6 +147,7 @@ export function drawConnections(ctx) {
   map.labelContainer.replaceChildren();
   const sources = layoutSummaries(ctx, visible, dash);
   const geometry = measurements(map, visible, sources);
+  ctx.geometry = geometry;
   const colors = drawLines(ctx, geometry, byId);
   routeRelationships(map, ctx.book.sheet, geometry);
   map.renderArrow();

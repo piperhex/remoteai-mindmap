@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.3.0/remoteai-mind-elixir-6.3.0.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.4.0/remoteai-mind-elixir-6.4.0.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -46,6 +46,11 @@ Undo and redo span changes to all sheets. Switching a sheet by itself does not a
 Drag the central topic to move the whole sheet in the viewport. Double-click or double-tap a topic's
 picture to open it, or its title to edit the text. The topic menu gives access to all pictures on the
 topic and can remove individual pictures. The attachment bar lists other files and recordings.
+
+Drag a branch to empty space to float it with its descendants. Drag it again to reposition it.
+To reconnect it, move along the connectors until the blue line marks the desired gap, including before
+the first or after the last sibling. Release on a highlighted topic to make the branch its child.
+Press Escape before releasing to cancel a drag. The same placement gestures work with touch.
 
 Use the tab menu to make an immediate duplicate or copy a sheet and paste it after another one.
 The menu can also save that sheet as an independent Xmind file. The export menu offers the whole workbook

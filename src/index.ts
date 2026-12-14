@@ -23,6 +23,7 @@ import type { Topic, ArrowSvg, SummarySvg, Wrapper, Parent, Children } from './t
 import type { Arrow, ArrowOptions } from './arrow'
 import type { Summary, SummaryOptions } from './summary'
 import type { ContextMenuOption } from './plugin/contextMenu'
+import type { TopicDrag } from './plugin/nodeDraggable'
 import type { MainLineParams, SubLineParams } from './utils/generateBranch'
 import type { LinkPanHelperInstance } from './utils/LinkPanHelper'
 import type { EventMap, Operation } from './utils/pubsub'
@@ -98,6 +99,8 @@ class MindElixir<M = any> {
   // Runtime state
   declare disposable: Array<() => void>
   declare dragged: Topic<M>[] | null // currently dragged nodes
+  /** Custom layouts can resolve drag previews and drops from their own connector geometry. */
+  declare createTopicDrag?: (origin: PointerEvent, topics: Topic<M>[]) => TopicDrag
   declare spacePressed: boolean // space key pressed state
   declare isFocusMode: boolean
   declare nodeDataBackup: NodeObj<M>

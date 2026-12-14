@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 import { strToU8, unzipSync, zipSync } from 'fflate';
+import { dropSlots, resolveDrop, slotMarker } from '../editor/dropSlots.js';
 
 // Use the same browser dependencies as the shipped editor, including its TypeScript ID generator.
 const bundle = await build({
@@ -91,6 +92,74 @@ test('attachment changes participate in the same undo stack as topic edits', () 
   assert.equal(book.sheet.root.files, undefined);
   book.undo();
   assert.equal(book.sheet.name, 'Plan');
+});
+
+test('a floating branch retains folded descendants, notes and relationships through reordering and undo', () => {
+  const sheet = logic();
+  const [first, second, third] = sheet.root.children;
+  first.expanded = false;
+  first.children = [{ id: 'detail', topic: 'Detail' }];
+  const book = new Workbook({ sheets: [sheet] });
+  const move = destination => editor.moveTopics({ change: fn => book.change(fn) }, [first.id], destination);
+  assert.equal(move({ target: 'detail', edge: 'inside' }), false);
+  assert.equal(move({ target: second.id, edge: 'before' }), false);
+  assert.equal(book.past.length, 0);
+  assert.equal(move({ target: sheet.root.id, point: { x: -108, y: 302 } }), true);
+  const floating = book.sheet;
+  assert.equal(floating.root.children.at(-1).id, first.id);
+  assert.equal(floating.marks[0].x, -108);
+  assert.equal(move({ target: third.id, edge: 'before' }), true);
+  assert.deepEqual(book.sheet.root.children[1], first);
+  assert.deepEqual(book.sheet.marks, sheet.marks);
+  assert.deepEqual(book.sheet.groups, sheet.groups);
+  assert.deepEqual(book.sheet.arrows, sheet.arrows);
+  assert.equal(book.undo(), true);
+  assert.equal(book.sheet, floating);
+  assert.equal(book.undo(true), true);
+  assert.equal(book.sheet.root.children[1].children[0].id, 'detail');
+});
+
+test('moves several topics in order and clears old floating, offset and summary positioning', () => {
+  const sheet = logic();
+  const [first, second, third, fourth] = sheet.root.children;
+  sheet.marks.push({ id: third.id, x: -10, y: 55, offsetX: 6, offsetY: -8, note: 'Keep' });
+  const book = new Workbook({ sheets: [sheet] });
+  const ctx = { change: fn => book.change(fn) };
+  assert.equal(editor.moveTopics(ctx, [third.id, fourth.id], { target: first.id, edge: 'after' }), true);
+  assert.deepEqual(book.sheet.root.children, [first, third, fourth, second]);
+  assert.deepEqual(book.sheet.marks.at(-1), { id: third.id, note: 'Keep' });
+  assert.equal(book.sheet.groups[0].subtopics, undefined);
+  assert.equal(editor.moveTopics(ctx, [first.id], { target: second.id, edge: 'after' }), true);
+  assert.deepEqual(book.sheet.root.children, [third, fourth, second, first]);
+});
+
+test('connector gaps exclude moving subtrees and independent topics, but accept their children as targets', () => {
+  const boxes = new Map();
+  function box(id, parent, x, y) {
+    const node = { id, parent };
+    boxes.set(id, { x, y, w: 100, h: 40, direction: 'right', node });
+    return node;
+  }
+  const root = box('root', null, 0, 100);
+  box('first', root, 200, 0);
+  const moving = box('moving', root, 200, 100);
+  box('child', moving, 360, 100);
+  box('last', root, 200, 200);
+  const free = box('floating', root, 500, 200);
+  boxes.get('floating').free = true;
+  box('nested', free, 660, 200);
+  box('summary', root, 500, 360);
+  boxes.get('summary').source = { x: 430, y: 360 };
+  const targets = dropSlots(boxes, ['moving']);
+  assert.deepEqual(targets.slots.map(slot => slot.target), ['first', 'last', 'last', 'nested', 'nested']);
+  const gap = resolveDrop(targets, { x: 150, y: 95 });
+  assert.equal(gap.target, 'last');
+  assert.equal(gap.edge, 'before');
+  assert.ok(slotMarker(gap).y > 40 && slotMarker(gap).y < 200);
+  assert.equal(resolveDrop(targets, { x: 380, y: 100 }, 'child'), null);
+  assert.equal(resolveDrop(targets, { x: 250, y: 220 }, 'last').edge, 'inside');
+  assert.equal(resolveDrop(targets, { x: 250, y: 239 }, 'last').edge, 'after');
+  assert.equal(resolveDrop(targets, { x: 150, y: 330 }), undefined);
 });
 
 test('the outline importer preserves hierarchy, plain text and non-Latin names and limits nesting', () => {

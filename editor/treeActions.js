@@ -1,6 +1,6 @@
 import { copy, duplicate, emptySheet, fragment, id, indexSheet, linkedBranches, mark, nameFor, nodes, outlineText,
   outlineTree, prune } from './workbook';
-import { closeMenu, promptText } from './ui';
+import { promptText } from './ui';
 
 export function selectedRoots(ctx, excludeRoot = false) {
   const selected = ctx.selected().filter(topic => !excludeRoot || topic.nodeObj.parent);
@@ -69,56 +69,70 @@ function floatPosition(ctx, point) {
   return { x: -220, y: -115 + 80 * count };
 }
 
-function attachTo(sheet, keys, target, point) {
-  const { topics, parents } = indexSheet(sheet.root);
-  const into = topics.get(target);
-  if (!into || keys.includes(target)) return false;
-  const branches = keys.map(key => topics.get(key));
-  if (branches.some(node => !node || !parents.has(node.id) || nodes(node).includes(into))) return false;
+const positionFields = ['x', 'y', 'offsetX', 'offsetY'];
+
+function updatePlacement(sheet, branches, direction, point) {
+  const moved = new Set(branches.map(node => node.id));
+  let changed = !!point;
   for (const group of sheet.groups) {
-    if (group.subtopics) group.subtopics = group.subtopics.filter(key => !keys.includes(key));
+    if (!group.subtopics?.some(key => moved.has(key))) continue;
+    group.subtopics = group.subtopics.filter(key => !moved.has(key));
+    changed = true;
   }
-  delete into.expanded;
   branches.forEach((node, index) => {
-    const siblings = parents.get(node.id).children;
-    siblings.splice(siblings.indexOf(node), 1);
-    (into.children ??= []).push(node);
+    if (direction != null && node.direction !== direction) {
+      node.direction = direction;
+      changed = true;
+    }
     const item = mark(sheet, node.id);
-    for (const key of ['x', 'y', 'offsetX', 'offsetY']) delete item[key];
+    for (const key of positionFields) {
+      if (key in item) changed = true;
+      delete item[key];
+    }
     if (point) Object.assign(item, { x: point.x, y: point.y + index * 80 });
   });
+  return changed;
 }
 
-export function moveInto(ctx, keys, target) {
-  return ctx.change(({ sheet }) => attachTo(sheet, keys, target), { select: keys });
+function placeBranches(sheet, keys, { target, edge, point, direction }) {
+  const { topics, parents } = indexSheet(sheet.root);
+  const anchor = topics.get(target);
+  const beside = edge === 'before' || edge === 'after';
+  const into = beside ? parents.get(target) : anchor;
+  if (!into || !keys.length || keys.includes(target)) return false;
+  const branches = keys.map(key => topics.get(key));
+  if (branches.some(node => !node || !parents.has(node.id) || nodes(node).includes(into))) return false;
+  const previous = into.children?.slice() || [];
+  const changed = updatePlacement(sheet, branches, into === sheet.root ? direction : undefined, point);
+  const folded = into.expanded === false;
+  delete into.expanded;
+  for (const node of branches) {
+    const siblings = parents.get(node.id).children;
+    siblings.splice(siblings.indexOf(node), 1);
+  }
+  // Resolve the slot after removal, including when the source was an earlier sibling.
+  const siblings = into.children ??= [];
+  const index = beside ? siblings.indexOf(anchor) + Number(edge === 'after') : siblings.length;
+  siblings.splice(index, 0, ...branches);
+  // Returning to the original gap must not add an undo step or trigger synchronization.
+  return changed || folded || siblings.some((child, i) => child !== previous[i]);
+}
+
+export function moveTopics(ctx, keys, destination) {
+  return ctx.change(({ sheet }) => {
+    if (sheet.layout === 'both' && ctx.map.nodeData.id === sheet.root.id) {
+      // Newly created maps may only have side assignments in the rendered tree.
+      const sides = new Map(ctx.map.nodeData.children?.map(node => [node.id, node.direction]));
+      for (const node of sheet.root.children || []) {
+        if (sides.has(node.id)) node.direction = sides.get(node.id);
+      }
+    }
+    return placeBranches(sheet, keys, destination);
+  }, { select: keys });
 }
 
 export function moveOutlineTopic(ctx, key, target, edge) {
-  if (key === target) return;
-  if (edge === 'inside') return moveInto(ctx, [key], target);
-  return ctx.change(({ sheet }) => {
-    const { parents, topics } = indexSheet(sheet.root);
-    const parent = parents.get(target);
-    if (!parent || attachTo(sheet, [key], parent.id) === false) return false;
-    const siblings = parent.children;
-    const moved = siblings.pop();
-    const index = siblings.indexOf(topics.get(target));
-    siblings.splice(index + (edge === 'after' ? 1 : 0), 0, moved);
-  }, { select: [key] });
-}
-
-export function dropTopics(ctx, event, topics) {
-  const { map } = ctx;
-  const target = document.elementFromPoint(event.clientX, event.clientY);
-  const hit = target?.closest('.me-tpc');
-  if (target !== map.container && !hit) return;
-  const keys = selectedRoots(ctx, true).filter(topic => topics.includes(topic.nodeObj)).map(topic => topic.nodeObj.id);
-  if (!keys.length) return;
-  closeMenu();
-  if (hit) return moveInto(ctx, keys, hit.nodeObj.id);
-  if (ctx.focus) return;
-  const point = floatPosition(ctx, event);
-  ctx.change(({ sheet }) => attachTo(sheet, keys, sheet.root.id, point), { select: keys });
+  return moveTopics(ctx, [key], { target, edge });
 }
 
 function removeTopics(ctx, keepChildren) {
@@ -145,10 +159,7 @@ export function moveBranch(ctx, key, action) {
     const above = parents.get(parent.id);
     const previous = siblings[i - 1];
     if (action === 'detach') {
-      siblings.splice(i, 1);
-      (sheet.root.children ??= []).push(current);
-      Object.assign(mark(sheet, key), floatPosition(ctx));
-      return;
+      return placeBranches(sheet, [key], { target: sheet.root.id, point: floatPosition(ctx) });
     }
     if (action === 'promote') {
       if (!above || parent.id === ctx.focus) return false;
@@ -162,7 +173,7 @@ export function moveBranch(ctx, key, action) {
       delete previous.expanded;
       (previous.children ??= []).push(current);
       const data = mark(sheet, key);
-      for (const field of ['x', 'y', 'offsetX', 'offsetY']) delete data[field];
+      for (const field of positionFields) delete data[field];
       return;
     }
     const target = i + (action === 'moveUp' ? -1 : 1);

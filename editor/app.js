@@ -4,7 +4,8 @@ import { bindShell, button, closeMenu, el, message } from './ui';
 import { bindSheets } from './sheets';
 import { bindToolbar, confirmLeave, drawStatus, drawToolbar, updateZoom } from './toolbar';
 import { bindInspector, drawPanel } from './inspector';
-import { dropTopics, treeActions } from './treeActions';
+import { treeActions } from './treeActions';
+import { createTopicDrag } from './branchDrag';
 import { annotations } from './annotations';
 import { appearance, prepareTopic, summaries, themeFor } from './appearance';
 import { bindGestures, quickAdd } from './gestures';
@@ -165,7 +166,8 @@ class Editor {
     }
     const nodeData = prepareTopic(root, sheet);
     if (sheet.canvas.balance && layout === 'both') {
-      nodeData.children?.forEach((child, index) => { child.direction = index % 2; });
+      // Balance new branches while preserving the side chosen by a manual drag.
+      nodeData.children?.forEach((child, index) => { child.direction ??= index % 2; });
     }
     return { nodeData, direction: direction[layout], arrows: copy(sheet.arrows), summaries: summaries(sheet, root) };
   }
@@ -224,13 +226,13 @@ class Editor {
       keypress: false, allowUndo: false, alignment: 'nodes', scaleMin: .05, scaleMax: 4,
       newTopicName: this.t('topic'), theme: themeFor(this.look, this.dark) });
     map.linkDiv = () => drawConnections(this);
+    map.createTopicDrag = (start, topics) => createTopicDrag(this, start, topics);
     map.bus.addListener('scale', () => updateZoom(this));
     for (const event of ['move', 'scale']) {
       map.bus.addListener(event, () => { this.fitted = false; this.hideTopicToolbar(); });
     }
     map.bus.addListener('operation', op => this.operation(op));
     map.bus.addListener('previewImage', image => this.viewImage(image));
-    map.bus.addListener('dropOnCanvas', (event, topics) => dropTopics(this, event, topics));
     for (const name of ['selectNodes', 'selectNewNode', 'unselectNodes', 'selectArrow', 'selectSummary',
       'unselectArrow', 'unselectSummary']) {
       map.bus.addListener(name, () => this.selectionChanged());
