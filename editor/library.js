@@ -36,7 +36,9 @@ function options(ctx, anchor, file) {
   const conflict = file.issue === 'fileConflict';
   menu(ctx, anchor, [
     { action: 'rename', icon: 'edit', disabled: conflict, click: () => nameDialog(ctx, 'renameFile', file) },
-    { action: 'duplicate', click: () => nameDialog(ctx, 'duplicateFile', file) }, '-',
+    { action: 'duplicate', click: () => nameDialog(ctx, 'duplicateFile', file) },
+    ctx.fileExchange && { action: 'saveRmind', icon: 'export',
+      click: () => ctx.post({ type: 'exportRmind', id: file.id }) }, '-',
     { action: 'deleteFile', danger: true, icon: 'remove', disabled: conflict, click: () => confirmDelete(ctx, file) },
   ]);
 }
@@ -175,8 +177,19 @@ export class Library {
     const status = el('status');
     status.textContent = data.status === 'syncing' ? '' : this.t(data.status);
     status.classList.toggle('danger', !!status.textContent);
+    if (this.fileExchange) this.importButton();
     if (data.cloud) this.refreshButton(data.status === 'syncing');
     this.update(data);
+  }
+
+  importButton() {
+    const current = el('import-map');
+    if (current?.title === this.t('importMapHint')) return;
+    const open = button(this, 'importMap', { text: true, click: () => this.post({ type: 'importMap' }) });
+    open.id = 'import-map';
+    open.title = this.t('importMapHint');
+    if (current) current.replaceWith(open);
+    else el('header-end').prepend(open);
   }
 
   refreshButton(busy) {

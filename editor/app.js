@@ -18,6 +18,7 @@ import { mediaActions } from './media';
 import { addSummaryChild, summaryHandles } from './summaryTopics';
 import { keepView, restoreView } from './sheetView';
 import { Library } from './library';
+import { handleMapFiles } from './mapFiles';
 import './editor.css';
 import './panels.css';
 import './diagram.css';
@@ -306,6 +307,7 @@ function render(data) {
     else if (data?.type === 'render') page = new Editor();
     else return;
   }
+  if (handleMapFiles(page, data)) return;
   if (data?.type !== 'hardwareBack') return page.render(data);
   if (el('modal').open) return el('modal').close();
   if (!el('menu').hidden) return closeMenu();

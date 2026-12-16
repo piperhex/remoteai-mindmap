@@ -254,7 +254,7 @@ footer small { display: block; color: var(--muted); font-size: .86rem; font-weig
   :root { --control: 40px; }
   header { padding: .48rem; gap: .35rem; }
   #history, #insert-tools, #header-end { border: 0; padding: 0; gap: 0; }
-  #header-end::before, #insert::before, #insert-tools > :not(#insert), #export { display: none; }
+  #header-end::before, #insert::before, #insert-tools > :not(#insert), #importMap, #export { display: none; }
   header button, #dock button, #bottom button { padding: .32em; }
   header svg, #bottom svg, #dock svg { width: 21px; height: 21px; }
   #back { border: 0; box-shadow: none; }

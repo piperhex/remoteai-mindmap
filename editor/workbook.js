@@ -95,12 +95,24 @@ export function fragment(sheet, roots, excluded) {
 }
 
 export function duplicate(sheet) {
-  const result = copy(sheet);
+  return duplicateSheets({ sheets: [sheet] }).sheets[0];
+}
+
+export function duplicateSheets({ sheets, active }) {
+  const result = copy(sheets);
   const ids = new Map();
-  for (const node of nodes(result.root)) {
-    ids.set(node.id, id());
-    node.id = ids.get(node.id);
+  // Generate IDs for every sheet first so forward links and backward links resolve to the new copy.
+  for (const sheet of result) {
+    for (const node of nodes(sheet.root)) {
+      ids.set(node.id, id());
+      node.id = ids.get(node.id);
+    }
   }
+  for (const sheet of result) remapReferences(sheet, ids);
+  return { sheets: result, active: ids.get(active) };
+}
+
+function remapReferences(result, ids) {
   result.marks.forEach(item => {
     item.id = ids.get(item.id);
     if (ids.has(item.target)) item.target = ids.get(item.target);
@@ -112,7 +124,6 @@ export function duplicate(sheet) {
     item.members = item.members.map(key => ids.get(key));
     if (item.subtopics) item.subtopics = item.subtopics.map(key => ids.get(key));
   });
-  return result;
 }
 
 export function singleSheet(sheet) {

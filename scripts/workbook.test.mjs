@@ -82,6 +82,22 @@ test('copy gives every topic and annotation a new ID and keeps internal referenc
   assert.equal(part.marks.length, 1);
 });
 
+test('append remaps cross-sheet links, tasks and selection without duplicating attachment data', () => {
+  const first = logic(), second = newSheet('left', t);
+  const file = { name: 'attachment.txt', hash: 'abc', size: 4 };
+  first.root.files = [file];
+  first.marks[0].target = second.root.id;
+  second.marks.push({ id: second.root.id, target: first.root.id, predecessor: second.root.children[0].id });
+  const { sheets: [a, b], active } = editor.duplicateSheets({ sheets: [first, second], active: second.root.id });
+  assert.notEqual(active, second.root.id);
+  assert.equal(active, b.root.id);
+  assert.equal(a.marks[0].target, b.root.id);
+  assert.equal(b.marks[0].target, a.root.id);
+  assert.equal(b.marks[0].predecessor, b.root.children[0].id);
+  assert.deepEqual(a.root.files, [file]);
+  assert.equal(first.marks[0].target, second.root.id);
+});
+
 test('attachment changes participate in the same undo stack as topic edits', () => {
   const book = new Workbook({ sheets: [logic()] });
   book.change(({ sheet }) => { sheet.name = 'Edited'; });

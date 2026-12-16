@@ -89,7 +89,7 @@ export function message(ctx, key, persistent = false) {
 }
 
 function focusInput(form) {
-  const input = form.querySelector('input,textarea');
+  const input = form.querySelector('input:not([readonly]),textarea:not([readonly])');
   if (!input) return;
   input.focus();
   if (['text', 'textarea'].includes(input.type)) input.select();

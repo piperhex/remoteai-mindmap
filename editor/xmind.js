@@ -3,6 +3,7 @@ import { emptySheet, id, indexSheet, legacyImportLimit, sheetName } from './work
 import { palettes } from './palette';
 import { exportSettings, readSettings, restoreSettings } from './xmindSettings';
 import { addMarkers, readMarkers } from './progress';
+import { xmlSheets } from './xmindXml';
 
 const structures = {
   both: 'org.xmind.ui.map.unbalanced', down: 'org.xmind.ui.org-chart.down',
@@ -20,17 +21,18 @@ function readContent(bytes, maxTopics) {
   if (bytes.length > maxFile) throw invalid();
   let entries = 0;
   const found = new Set();
-  // Decompress only the bounded JSON indices. Embedded files and external resources stay inert.
+  // Decompress only bounded document indices. Embedded files and external resources stay inert.
   const data = unzipSync(bytes, { filter: entry => {
     if (++entries > maxEntries) throw invalid();
-    if (!['content.json', 'metadata.json'].includes(entry.name)) return false;
+    if (!['content.json', 'content.xml', 'metadata.json'].includes(entry.name)) return false;
     if (found.has(entry.name) || entry.originalSize > maxContent || entry.size > maxContent) throw invalid();
     found.add(entry.name);
     return true;
   } });
-  const content = data['content.json'];
+  // Some modern archives include a compatibility notice in content.xml. Always prefer the JSON.
+  const content = data['content.json'] ?? data['content.xml'];
   if (!content || content.length > maxContent) throw invalid();
-  const sheets = JSON.parse(strFromU8(content));
+  const sheets = data['content.json'] ? JSON.parse(strFromU8(content)) : xmlSheets(strFromU8(content), maxTopics);
   if (!Array.isArray(sheets) || !sheets.length || sheets.length > maxTopics) throw invalid();
   let meta;
   try { if (data['metadata.json']) meta = JSON.parse(strFromU8(data['metadata.json'])); }

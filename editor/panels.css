@@ -100,7 +100,12 @@ kbd { margin-inline-start: auto; color: var(--muted); font: inherit; font-size: 
 .actions .danger { margin-right: auto; }
 .actions { flex-wrap: wrap; }
 .file-options { display: grid; gap: .55rem; }
-.file-options > button { justify-content: start; border: 1px solid var(--line); min-width: 0; }
+.file-options > button { justify-content: start; text-align: start; border: 1px solid var(--line); min-width: 0; }
+.file-options .rmind-option {
+  color: var(--accent); font-weight: 650; padding-block: .7em;
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); background: var(--canvas);
+}
+.file-options small { display: block; margin-top: .18em; font-weight: 400; color: var(--muted); text-wrap: balance; }
 .file-options > textarea { margin-top: .6rem; }
 .import-list { margin-bottom: 0; padding-left: 1.5rem; }
 .symbols { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: .32rem; }

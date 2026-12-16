@@ -33,7 +33,10 @@ function newMenu(ctx, anchor, key = ctx.book.active) {
       click: () => insertSheet(ctx, newSheet(layout, ctx.t), key),
     })),
     '-', { action: 'importOutline', icon: 'overview', click: () => importOutline(ctx, key) },
-    { action: 'importXmind', icon: 'both' }, 'export',
+    { action: 'importXmind', icon: 'both', caption: ctx.fileExchange ? ctx.t('importMapSheets') : undefined },
+    '-',
+    ctx.fileExchange && !el('importMap')?.getClientRects().length && 'importMap',
+    'export',
   ]);
 }
 

@@ -37,6 +37,7 @@ const paths = {
   paste: 'M7 5H4v16h16V5h-3M8 3h8v4H8zM8 12h8m-8 4h5',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
   export: 'M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7', check: 'M4 12l5 5L20 6',
+  importMap: 'M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6',
   alignLeft: 'M4 5h16M4 10h9M4 15h16M4 20h9', alignCenter: 'M4 5h16M7 10h10M4 15h16M7 20h10',
   alignRight: 'M4 5h16M11 10h9M4 15h16M11 20h9',
   multi: 'M8 8h13v13H8ZM4 15H3V3h12v2M11 14l3 3 4-5',

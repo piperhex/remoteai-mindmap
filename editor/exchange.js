@@ -46,12 +46,20 @@ function exportDialog(ctx) {
   const list = element('div', 'file-options');
   const choice = (action, icon, format) => button(ctx, action,
     { icon, text: true, click: () => saveFile(ctx, format) });
-  list.append(choice('exportXmind', 'both', 'xmind'), choice('exportMd', 'overview', 'md'),
-    choice('exportPng', 'photo', 'png'));
+  if (ctx.fileExchange) {
+    const portable = button(ctx, 'exportRmind', { icon: 'both', text: true, className: 'rmind-option',
+      click: () => { el('modal').close(); ctx.post({ type: 'exportRmind' }); } });
+    portable.querySelector('span').append(element('small', '', ctx.t('rmindHint')));
+    list.append(portable);
+  }
+  const xmind = choice('exportXmind', 'both', 'xmind');
+  xmind.querySelector('span').append(element('small', '', ctx.t('exchangeHint')));
+  list.append(xmind);
   if (ctx.book.sheets.length > 1) {
-    list.firstChild.after(button(ctx, 'exportSheet', { icon: 'logic', text: true,
+    list.append(button(ctx, 'exportSheet', { icon: 'logic', text: true,
       click: () => ctx.exportSheet(ctx.book.sheet) }));
   }
+  list.append(choice('exportMd', 'overview', 'md'), choice('exportPng', 'photo', 'png'));
   const text = element('textarea');
   text.readOnly = true;
   text.setAttribute('aria-label', ctx.t('outlineView'));
@@ -61,7 +69,7 @@ function exportDialog(ctx) {
     text.select();
     ctx.post({ type: 'copyOutline', text: text.value });
   } }));
-  modal(ctx, { key: 'export', content: list, description: ctx.t('exchangeHint') });
+  modal(ctx, { key: 'export', content: list });
 }
 
 function importFile(ctx, data) {
@@ -90,5 +98,6 @@ export function fileActions(ctx) {
   ctx.exportSheet = sheet => modal(ctx, { key: 'saveSheetAs', description: ctx.t('sheetExportHint'),
     content: element('strong', '', sheetName(sheet, ctx.t) + '.xmind'), confirm: 'export',
     submit: () => { void saveFile(ctx, 'xmind', sheet); } });
-  return { export: () => exportDialog(ctx), importXmind: () => ctx.post({ type: 'importXmind' }) };
+  return { export: () => exportDialog(ctx), importMap: () => ctx.post({ type: 'importMap' }),
+    importXmind: () => ctx.post({ type: 'importXmind' }) };
 }

@@ -133,6 +133,7 @@ export function attachmentActions(ctx) {
     if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
   });
   el('canvas').addEventListener('drop', event => {
+    if (ctx.fileExchange) return;
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
     receiveDrop(ctx, event.dataTransfer, event.target);

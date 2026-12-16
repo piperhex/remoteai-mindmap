@@ -129,7 +129,9 @@ export function drawToolbar(ctx) {
   fill('history', ['undo', 'redo']);
   fill('insert-tools', ['relation', 'summary', 'boundary', 'zone', 'labels', 'task',
     { action: 'insert', icon: 'plus' }]);
-  fill('header-end', ['sync', 'export', 'marker', 'inspector']);
+  const open = ctx.fileExchange ? [{ action: 'importMap' }] : [];
+  fill('header-end', ['sync', ...open, 'export', 'marker', 'inspector']);
+  if (el('importMap')) el('importMap').title = t('importMapHint');
   fill('dock', [{ action: 'add', text: true, className: 'primary' }, { action: 'addSibling', text: true },
     'edit', 'attach', 'multi', 'remove', 'more']);
   fill('views', [{ action: 'stats', text: true, icon: false }, { action: 'zoomOut', icon: 'minus' },
