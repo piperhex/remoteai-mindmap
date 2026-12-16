@@ -6,7 +6,7 @@ import { dropSlots, resolveDrop, slotMarker } from '../editor/dropSlots.js';
 
 // Use the same browser dependencies as the shipped editor, including its TypeScript ID generator.
 const bundle = await build({
-  stdin: { contents: ['workbook', 'xmind', 'schedule', 'quickStyle', 'treeActions'].map(name =>
+  stdin: { contents: ['workbook', 'xmind', 'schedule', 'quickStyle', 'treeActions', 'mapFiles'].map(name =>
     "export * from './editor/" + name + "'").join('\n'), resolveDir: process.cwd() },
   bundle: true, platform: 'browser', write: false, format: 'esm', loader: { '.svg': 'text' },
 });
@@ -14,6 +14,20 @@ const data = Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const editor = await import('data:text/javascript;base64,' + data);
 const { duplicate, emptySheet, exportXmind, fragment, importXmind, nameFor, newSheet, nodes, outlineText,
   outlineTree, Workbook, webAddress, singleSheet, taskRange, updateTasks, updateStyle } = editor;
+
+test('a native drop first finishes the inline edit and returns only the file token', context => {
+  const messages = [];
+  const modal = { open: false };
+  const elements = { modal, 'map-drop': {}, stage: { hidden: true }, menu: { replaceChildren() {} } };
+  globalThis.document = { getElementById: id => elements[id], activeElement: { blur: () => messages.push('commit') } };
+  context.after(() => { delete globalThis.document; });
+  const page = { fileExchange: { nativeDrop: true, maxRmindBytes: 1024 }, post: data => messages.push(data) };
+  const data = { type: 'nativeMapDrop', file: { name: 'Sample.rmind', token: 3, size: 200 } };
+  editor.handleMapFiles(page, data);
+  modal.open = true;
+  editor.handleMapFiles(page, data);
+  assert.deepEqual(messages, ['commit', { type: 'dropMap', file: 3 }]);
+});
 
 function t(key, args) {
   if (key === 'branchName') return 'Branch ' + args.n;

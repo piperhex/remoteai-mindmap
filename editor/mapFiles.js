@@ -21,6 +21,10 @@ function openDrop(ctx, file) {
   closeMenu();
   // Commit inline title edits before the host checks if it can safely switch files.
   document.activeElement?.blur();
+  // Mobile hosts can keep the temporary file outside the WebView and redeem a one-use token.
+  if (ctx.fileExchange.nativeDrop && Number.isSafeInteger(file.token)) {
+    return ctx.post({ type: 'dropMap', file: file.token });
+  }
   if (!window.ReactNativeWebView) return ctx.post({ type: 'dropMap', file });
   const reader = new FileReader();
   reader.onload = () => ctx.post({ type: 'dropMap', name: file.name, data: reader.result.split(',')[1] });

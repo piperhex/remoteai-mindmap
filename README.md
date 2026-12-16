@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.5.0/remoteai-mind-elixir-6.5.0.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.5.1/remoteai-mind-elixir-6.5.1.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -81,7 +81,9 @@ The ordinary single-workbook entry remains compatible with older hosts.
 
 The optional `fileExchange` field on `library` and `render` contains `maxRmindBytes` and `nativeDrop`.
 The host handles `importMap`, `dropMap`, `exportRmind` and the existing `importXmind` action for appending.
-Hosts with native drop handling forward `mapDrag` and `nativeMapDrop` with a browser File.
+Hosts with native drop handling forward `mapDrag` and `nativeMapDrop` with a browser File or a
+`file: { name, size, token }` descriptor. In the latter case `dropMap.file` returns the single-use
+integer token after the editor finishes any inline edit. The host must check the token before reading.
 Keep filesystem paths, original bytes and the RMIND codec in the host. Send `readXmind` to decode Xmind
 in the editor. Match `mapFileReply` with the request token and validate the returned document before saving.
 For appends, send `previewSheets`, wait for confirmation and send `appendSheets` with the validated sheets
