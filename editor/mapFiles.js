@@ -97,6 +97,18 @@ function appendSheets(ctx, data) {
   ctx.post({ type: 'inventory' });
 }
 
+// A host sidebar can take focus before the sandbox sees a blur. Send the edit first so the
+// host can verify storage before applying an action to the current file.
+function finishEditing(ctx, token) {
+  if (!Number.isSafeInteger(token)) return;
+  const available = !el('modal').open && el('stage').hidden;
+  if (available) {
+    closeMenu();
+    document.activeElement?.blur();
+  }
+  ctx.post({ type: 'mapFileReply', token, accept: available && !el('input-box') });
+}
+
 export function handleMapFiles(ctx, data) {
   if (data?.fileExchange) {
     if (!ctx.fileExchange) bindDrop(ctx);
@@ -104,6 +116,7 @@ export function handleMapFiles(ctx, data) {
   }
   if (!ctx.fileExchange) return false;
   switch (data?.type) {
+    case 'finishEditing': finishEditing(ctx, data.token); break;
     case 'mapDrag': highlight(ctx, data.dragging); break;
     case 'nativeMapDrop': openDrop(ctx, data.file); break;
     case 'readXmind': readXmind(ctx, data); break;

@@ -80,6 +80,10 @@ with the `back` message. If a final text edit could not be saved before navigati
 The ordinary single-workbook entry remains compatible with older hosts.
 
 The optional `fileExchange` field on `library` and `render` contains `maxRmindBytes` and `nativeDrop`.
+Before a host sidebar switches files or reads the current document, send `finishEditing` with an integer
+`token`. The editor commits its inline input, then sends `mapFileReply` with the same token. Proceed only
+if `accept` is true and the host saved the edit. A modal or presentation blocks the request.
+
 The host handles `importMap`, `dropMap`, `exportRmind` and the existing `importXmind` action for appending.
 Hosts with native drop handling forward `mapDrag` and `nativeMapDrop` with a browser File or a
 `file: { name, size, token }` descriptor. In the latter case `dropMap.file` returns the single-use

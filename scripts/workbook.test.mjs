@@ -29,6 +29,22 @@ test('a native drop first finishes the inline edit and returns only the file tok
   assert.deepEqual(messages, ['commit', { type: 'dropMap', file: 3 }]);
 });
 
+test('a sidebar action receives its acknowledgement after the edit and cannot dismiss a dialog', context => {
+  const messages = [];
+  const elements = { modal: { open: false }, stage: { hidden: true }, menu: { replaceChildren() {} } };
+  const input = { blur() { messages.push({ type: 'edit' }); delete elements['input-box']; } };
+  elements['input-box'] = input;
+  globalThis.document = { getElementById: id => elements[id], activeElement: input };
+  context.after(() => { delete globalThis.document; });
+  const page = { fileExchange: {}, post: data => messages.push(data) };
+  editor.handleMapFiles(page, { type: 'finishEditing', token: 4 });
+  elements.modal.open = true;
+  editor.handleMapFiles(page, { type: 'finishEditing', token: 5 });
+  editor.handleMapFiles(page, { type: 'finishEditing' });
+  assert.deepEqual(messages, [{ type: 'edit' }, { type: 'mapFileReply', token: 4, accept: true },
+    { type: 'mapFileReply', token: 5, accept: false }]);
+});
+
 function t(key, args) {
   if (key === 'branchName') return 'Branch ' + args.n;
   if (key === 'sheetNumber') return args.name + ' ' + args.n;

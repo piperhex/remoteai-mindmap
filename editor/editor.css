@@ -214,10 +214,10 @@ footer {
 .file button:disabled { opacity: 1; color: var(--ink); }
 footer small { display: block; color: var(--muted); font-size: .86rem; font-weight: normal; }
 @container (max-width: 53rem) {
-  #stats, #gantt, #zoomIn, #zoomOut { display: none; }
+  #stats, #zoomIn, #zoomOut { display: none; }
 }
 @container (max-width: 38rem) {
-  #addSibling span, #add span, #play, #zen { display: none; }
+  #addSibling span, #add span, #gantt, #play, #zen { display: none; }
   #add, #addSibling { padding-inline: .48em; }
   #bottom { padding: .25rem .45rem .6rem; }
   #dock { margin-bottom: .2rem; }
@@ -241,7 +241,7 @@ footer small { display: block; color: var(--muted); font-size: .86rem; font-weig
   #bottom, #bottom .cluster { gap: 0; }
   #sheets button { padding-inline: .18rem; }
 }
-@media (max-width: 940px) {
+@media (max-width: 900px) {
   #insert-tools :is(#zone, #task, #labels), #marker { display: none; }
 }
 @container (max-width: 54rem) {
