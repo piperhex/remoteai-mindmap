@@ -2,7 +2,7 @@ import MindElixir from '../src/index';
 import { copy, emptySheet, indexSheet, readTopic, Workbook } from './workbook';
 import { bindShell, button, closeMenu, el, message } from './ui';
 import { bindSheets } from './sheets';
-import { bindToolbar, confirmLeave, drawStatus, drawToolbar, updateZoom } from './toolbar';
+import { backToFiles, bindToolbar, confirmLeave, drawNavigation, drawStatus, drawToolbar, updateZoom } from './toolbar';
 import { bindInspector, drawPanel } from './inspector';
 import { treeActions } from './treeActions';
 import { createTopicDrag } from './branchDrag';
@@ -249,14 +249,33 @@ class Editor {
   }
 
   observeViewport() {
+    const canvas = el('canvas');
+    let width = canvas.clientWidth;
     const resize = new ResizeObserver(() => {
-      if (el('input-box') || this.busy()) return;
-      this.fit();
+      if (!canvas.clientWidth) return;
+      const offset = (canvas.clientWidth - width) / 2;
+      width = canvas.clientWidth;
+      // Keep the same point in the center when a sidebar resizes a manually positioned or active edit.
+      if (this.fileSidebar && (!this.fitted || this.busy())) {
+        const fitted = this.fitted;
+        this.map.move(offset, 0);
+        this.fitted = fitted;
+      } else if (!this.busy()) this.fit();
     });
-    resize.observe(el('canvas'));
+    resize.observe(canvas);
   }
 
   render(data) {
+    if (data?.type === 'fileSidebar') {
+      this.fileSidebar = data.sidebar;
+      if (this.ready) drawNavigation(this);
+      return;
+    }
+    if (data?.type === 'closeFile' && this.ready && this.fileSidebar) {
+      if (el('modal').open || !el('stage').hidden) return;
+      closeMenu();
+      return backToFiles(this);
+    }
     if (data?.type === 'confirmLeave') return confirmLeave(this);
     if (data?.type === 'audio') return this.voiceState?.(data.state);
     if (data?.type === 'xmind') return this.importFile(data.data);
@@ -313,6 +332,7 @@ function render(data) {
   if (!el('menu').hidden) return closeMenu();
   if (page.stageKey) return page.stageKey(new KeyboardEvent('keydown', { key: 'Escape' }));
   if (document.body.classList.contains('zen')) return page.run('zen');
+  if (page.fileSidebar) return backToFiles(page);
   el('back').click();
 }
 window.renderMindMap = render;

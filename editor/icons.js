@@ -1,5 +1,7 @@
 const paths = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  collapseFiles: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18m8-12-3 3 3 3',
+  expandFiles: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18m5-12 3 3-3 3',
   undo: 'M9 5 3 10l6 5M3 10h11q6 0 6 6v2',
   redo: 'm15 5 6 5-6 5m6-5H10q-6 0-6 6v2',
   sync: 'M20 5v5h-5M4 19v-5h5M5 9a7.4 7.4 0 0 1 12-3l3 3M4 15l3 3a7.4 7.4 0 0 0 12-3',

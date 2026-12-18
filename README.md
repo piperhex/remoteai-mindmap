@@ -8,7 +8,7 @@ The optional source checkout in [Remote AI](https://github.com/piperhex/remoteai
 ## Install
 
 ```sh
-npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.5.1/remoteai-mind-elixir-6.5.1.tgz
+npm install https://github.com/piperhex/remoteai-mindmap/releases/download/mindmap-v6.5.3/remoteai-mind-elixir-6.5.3.tgz
 ```
 
 Desktop and Web use Vite to resolve the external script URL.
@@ -78,6 +78,11 @@ Give each opened file a fresh editor instance and set `state.library` to receive
 with the `back` message. If a final text edit could not be saved before navigation, the host can send
 `confirmLeave`. The editor sets `discard: true` on `back` only after the user explicitly confirms leaving.
 The ordinary single-workbook entry remains compatible with older hosts.
+
+In a two-pane host, send `{ type: 'fileSidebar', sidebar: { expanded, label } }` after the initial
+`render` and whenever the layout or translated button label changes. The leading button posts
+`toggleFileSidebar` without leaving the document. Omit `sidebar` to restore Back in a single-pane view.
+A host with a sidebar can send `closeFile` to use the regular save checks and preview before leaving.
 
 The optional `fileExchange` field on `library` and `render` contains `maxRmindBytes` and `nativeDrop`.
 Before a host sidebar switches files or reads the current document, send `finishEditing` with an integer

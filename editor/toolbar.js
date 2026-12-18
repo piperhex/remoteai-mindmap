@@ -114,9 +114,21 @@ export function drawStatus(ctx) {
   }
 }
 
+export function drawNavigation(ctx) {
+  const button = el('back');
+  const sidebar = ctx.fileSidebar;
+  if (!sidebar) {
+    button.removeAttribute('aria-expanded');
+    label(button, ctx.t(ctx.state.library ? 'backToFiles' : 'back')).replaceChildren(icon('back'));
+    return;
+  }
+  button.setAttribute('aria-expanded', String(sidebar.expanded));
+  label(button, sidebar.label).replaceChildren(icon(sidebar.expanded ? 'collapseFiles' : 'expandFiles'));
+}
+
 export function drawToolbar(ctx) {
   const { t } = ctx;
-  label(el('back'), t(ctx.state.library ? 'backToFiles' : 'back')).replaceChildren(icon('back'));
+  drawNavigation(ctx);
   function fill(host, list) {
     el(host).replaceChildren(...list.map(item => {
       const { action, ...options } = typeof item === 'string' ? { action: item } : item;
@@ -215,7 +227,9 @@ export function confirmLeave(ctx) {
     submit: () => ctx.post({ type: 'back', discard: true }) });
 }
 
-async function backToFiles(ctx) {
+export async function backToFiles(ctx) {
+  el('input-box')?.blur();
+  if (ctx.state.status === 'saveError') return confirmLeave(ctx);
   if (!ctx.state.library) return ctx.post({ type: 'back' });
   if (ctx.leaving) return;
   ctx.leaving = true;
@@ -229,11 +243,8 @@ export function bindToolbar(ctx) {
   ctx.shortcuts = shortcuts;
   ctx.refreshTools = () => refreshTools(ctx);
   for (const type of ['keep', 'accept']) el(type).onclick = () => ctx.post({ type });
-  el('back').onclick = () => {
-    el('input-box')?.blur();
-    if (ctx.state.status === 'saveError') return confirmLeave(ctx);
-    return backToFiles(ctx);
-  };
+  el('back').onmousedown = event => { if (ctx.fileSidebar) event.preventDefault(); };
+  el('back').onclick = () => ctx.fileSidebar ? ctx.post({ type: 'toggleFileSidebar' }) : backToFiles(ctx);
   document.querySelector('h1').onclick = e => showSheets(ctx, e.currentTarget);
   contextMenu(el('canvas'), e => rightClick(ctx, e));
   for (const name of ['copy', 'cut', 'paste']) document.addEventListener(name, e => clipboard(ctx, e));
